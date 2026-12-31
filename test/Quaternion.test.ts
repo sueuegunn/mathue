@@ -220,4 +220,30 @@ describe('Quaternion', () => {
     expect(q.c).toBeCloseTo(0, PRECISION);
     expect(q.d).toBeCloseTo(Math.SQRT1_2, PRECISION);
   });
+
+  it('elements are ordered as a, b, c, d', () => {
+    const q = new Quaternion(1, 2, 3, 4);
+    expect(q.dimension).toBe(4);
+    expect(q.elements).toEqual([1, 2, 3, 4]);
+  });
+
+  it('length()', () => {
+    const q = new Quaternion(1, 2, 2, 4);
+    expect(q.length()).toBe(5);
+  });
+
+  it('normalize()', () => {
+    const q = new Quaternion(1, 2, 2, 4);
+    q.normalize();
+    expect(q.a).toBeCloseTo(0.2, PRECISION);
+    expect(q.b).toBeCloseTo(0.4, PRECISION);
+    expect(q.c).toBeCloseTo(0.4, PRECISION);
+    expect(q.d).toBeCloseTo(0.8, PRECISION);
+  });
+
+  it('normalize() does not change zero', () => {
+    const q = new Quaternion(0, 0, 0, 0);
+    q.normalize();
+    expect(q.elements).toEqual([0, 0, 0, 0]);
+  });
 });

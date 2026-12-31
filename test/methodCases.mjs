@@ -82,6 +82,8 @@ export function createMethodCases(mathue) {
       setAxisAndAngle: mutates(() => [new Vector3(0, 2.5, 0), 0.7]),
       squaredNorm: reads(),
       norm: reads(),
+      length: reads(),
+      normalize: mutates(),
       conjugate: mutates(),
       multiply: mutates(() => [quaternion()]),
       invert: mutates(),

@@ -3,22 +3,6 @@
 import * as mathue from '../dist/mathue.js';
 import {createMethodCases} from '../test/methodCases.mjs';
 
-// Existing violations. Remove an entry when it is fixed. Never add one to make a new method pass.
-const KNOWN_ALLOCATING = new Set([
-  'Quaternion.add',
-  'Quaternion.conjugate',
-  'Quaternion.divide',
-  'Quaternion.divideScalar',
-  'Quaternion.invert',
-  'Quaternion.multiply',
-  'Quaternion.multiplyScalar',
-  'Quaternion.rotateX',
-  'Quaternion.rotateY',
-  'Quaternion.rotateZ',
-  'Quaternion.setAxisAndAngle',
-  'Quaternion.subtract',
-]);
-
 const CALLS = 2000;
 const WARMUP_ROUNDS = 30;
 const MEASURE_ROUNDS = 5;
@@ -55,29 +39,23 @@ async function measure(create, name, createArgs) {
 }
 
 const failed = [];
-const known = [];
-const fixed = [];
+let measured = 0;
 for (const {name: typeName, create, methods} of createMethodCases(mathue)) {
   for (const [name, {kind, args}] of Object.entries(methods)) {
     if (kind === 'creates') {
       continue;
     }
-    const fullName = `${typeName}.${name}`;
     const bytes = await measure(create, name, args);
-    const line = `${fullName}: ${bytes.toFixed(0)} bytes/call`;
+    measured++;
     if (bytes > MAX_BYTES_PER_CALL) {
-      (KNOWN_ALLOCATING.has(fullName) ? known : failed).push(line);
-    } else if (KNOWN_ALLOCATING.has(fullName)) {
-      fixed.push(fullName);
+      failed.push(`${typeName}.${name}: ${bytes.toFixed(0)} bytes/call`);
     }
   }
 }
 
-console.log(`Known allocating methods: ${known.length}`);
-if (fixed.length > 0) {
-  console.log(`No longer allocating, remove from KNOWN_ALLOCATING:\n  ${fixed.join('\n  ')}`);
-}
 if (failed.length > 0) {
   console.error(`Allocating methods:\n  ${failed.join('\n  ')}`);
   process.exitCode = 1;
+} else {
+  console.log(`No allocations in ${measured} methods`);
 }
