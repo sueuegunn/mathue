@@ -210,4 +210,15 @@ describe('Vector4', () => {
     expect(v.z).toBeCloseTo(1, PRECISION);
     expect(v.w).toBeCloseTo(1, PRECISION);
   });
+
+  it('dot()', () => {
+    expect(new Vector4(1, 2, 3, 4).dot(new Vector4(5, 6, 7, 8))).toBe(70);
+  });
+
+  it('lerp()', () => {
+    const other = new Vector4(5, 6, 7, 8);
+    expect(new Vector4(1, 2, 3, 4).lerp(other, 0).elements).toEqual([1, 2, 3, 4]);
+    expect(new Vector4(1, 2, 3, 4).lerp(other, 0.5).elements).toEqual([3, 4, 5, 6]);
+    expect(new Vector4(1, 2, 3, 4).lerp(other, 1).elements).toEqual([5, 6, 7, 8]);
+  });
 });

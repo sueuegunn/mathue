@@ -887,6 +887,80 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
 
     return this;
   }
+
+  /**
+   * Decomposes this matrix into translation, rotation and scale (pure) \
+   * The matrix must be a product of them in this order, without shear. \
+   * If the matrix is mirrored, x of the scale is negative. If any scale is 0, the rotation is identity.
+   * @param position output of translation
+   * @param rotation output of rotation
+   * @param scale output of scale
+   * 
+   * @example
+   * ```ts
+   * const position = Vector3.zero();
+   * const rotation = Quaternion.identity();
+   * const scale = Vector3.one();
+   * matrix.decompose(position, rotation, scale);
+   * ```
+   */
+  decompose(position: Vector3, rotation: Quaternion, scale: Vector3): void {
+    const {elements: e} = this;
+    position.x = e[12];
+    position.y = e[13];
+    position.z = e[14];
+
+    const sign = this.determinant() < 0 ? -1 : 1;
+    const sx = Math.sqrt(e[0] ** 2 + e[1] ** 2 + e[2] ** 2) * sign;
+    const sy = Math.sqrt(e[4] ** 2 + e[5] ** 2 + e[6] ** 2);
+    const sz = Math.sqrt(e[8] ** 2 + e[9] ** 2 + e[10] ** 2);
+    scale.x = sx;
+    scale.y = sy;
+    scale.z = sz;
+    if (sx === 0 || sy === 0 || sz === 0) {
+      rotation.setIdentity();
+      return;
+    }
+
+    const r00 = e[0] / sx;
+    const r01 = e[1] / sx;
+    const r02 = e[2] / sx;
+    const r10 = e[4] / sy;
+    const r11 = e[5] / sy;
+    const r12 = e[6] / sy;
+    const r20 = e[8] / sz;
+    const r21 = e[9] / sz;
+    const r22 = e[10] / sz;
+
+    // starts from the largest component to avoid dividing by a small number
+    const {elements: q} = rotation;
+    const trace = r00 + r11 + r22;
+    if (trace > 0) {
+      const s = 2 * Math.sqrt(1 + trace);
+      q[0] = s / 4;
+      q[1] = (r12 - r21) / s;
+      q[2] = (r20 - r02) / s;
+      q[3] = (r01 - r10) / s;
+    } else if (r00 > r11 && r00 > r22) {
+      const s = 2 * Math.sqrt(1 + r00 - r11 - r22);
+      q[0] = (r12 - r21) / s;
+      q[1] = s / 4;
+      q[2] = (r01 + r10) / s;
+      q[3] = (r02 + r20) / s;
+    } else if (r11 > r22) {
+      const s = 2 * Math.sqrt(1 + r11 - r00 - r22);
+      q[0] = (r20 - r02) / s;
+      q[1] = (r01 + r10) / s;
+      q[2] = s / 4;
+      q[3] = (r12 + r21) / s;
+    } else {
+      const s = 2 * Math.sqrt(1 + r22 - r00 - r11);
+      q[0] = (r01 - r10) / s;
+      q[1] = (r02 + r20) / s;
+      q[2] = (r12 + r21) / s;
+      q[3] = s / 4;
+    }
+  }
 }
 
 export {Matrix4};

@@ -381,6 +381,42 @@ class Vector2 implements Vector<2>, AdditiveGroup<Vector2>, Scalable<Vector2>, N
   applyQuaternion(quaternion: Quaternion): Vector2 {
     return this.applyMatrix4(Vector2.tmpMatrix4.setRotation(quaternion));
   }
+
+  /**
+   * Calculates dot product with other vector (pure)
+   * @param other other vector
+   * @returns dot product
+   * 
+   * @example
+   * ```ts
+   * const v1 = new Vector2(1, 2);
+   * const v2 = new Vector2(5, 6);
+   * console.log(v1.dot(v2)); // 17
+   * ```
+   */
+  dot(other: Vector2): number {
+    return this.x * other.x + this.y * other.y;
+  }
+
+  /**
+   * Interpolates linearly between this vector and other vector (mutates this)
+   * @param other vector at t = 1
+   * @param t interpolation ratio, this vector at t = 0
+   * @returns this instance, for method chaining
+   * 
+   * @example
+   * ```ts
+   * const v1 = new Vector2(1, 2);
+   * const v2 = new Vector2(5, 6);
+   * v1.lerp(v2, 0.5);
+   * console.log(v1); // (3, 4)
+   * ```
+   */
+  lerp(other: Vector2, t: number): Vector2 {
+    this.x += (other.x - this.x) * t;
+    this.y += (other.y - this.y) * t;
+    return this;
+  }
 }
 
 export {Vector2};

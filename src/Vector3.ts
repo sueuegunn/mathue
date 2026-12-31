@@ -466,6 +466,43 @@ class Vector3 implements Vector<3>, AdditiveGroup<Vector3>, Scalable<Vector3>, N
   applyQuaternion(quaternion: Quaternion): Vector3 {
     return this.applyMatrix4(Vector3.tmpMatrix4.setRotation(quaternion));
   }
+
+  /**
+   * Calculates dot product with other vector (pure)
+   * @param other other vector
+   * @returns dot product
+   * 
+   * @example
+   * ```ts
+   * const v1 = new Vector3(1, 2, 3);
+   * const v2 = new Vector3(5, 6, 7);
+   * console.log(v1.dot(v2)); // 38
+   * ```
+   */
+  dot(other: Vector3): number {
+    return this.x * other.x + this.y * other.y + this.z * other.z;
+  }
+
+  /**
+   * Interpolates linearly between this vector and other vector (mutates this)
+   * @param other vector at t = 1
+   * @param t interpolation ratio, this vector at t = 0
+   * @returns this instance, for method chaining
+   * 
+   * @example
+   * ```ts
+   * const v1 = new Vector3(1, 2, 3);
+   * const v2 = new Vector3(5, 6, 7);
+   * v1.lerp(v2, 0.5);
+   * console.log(v1); // (3, 4, 5)
+   * ```
+   */
+  lerp(other: Vector3, t: number): Vector3 {
+    this.x += (other.x - this.x) * t;
+    this.y += (other.y - this.y) * t;
+    this.z += (other.z - this.z) * t;
+    return this;
+  }
 }
 
 export {Vector3};

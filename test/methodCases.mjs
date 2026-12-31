@@ -4,7 +4,7 @@
 // kind:
 //   mutates - changes the instance and returns it
 //   reads   - returns a primitive and changes nothing
-//   out     - writes the result to the argument at index `out`
+//   out     - writes the result to the arguments at indices `outs`
 //   creates - returns a new instance (the only kind that may allocate)
 
 export function createMethodCases(mathue) {
@@ -23,7 +23,7 @@ export function createMethodCases(mathue) {
   const mutates = (args = () => []) => ({kind: 'mutates', args});
   const reads = () => ({kind: 'reads', args: () => []});
   const creates = () => ({kind: 'creates', args: () => []});
-  const out = (index, args) => ({kind: 'out', out: index, args});
+  const out = (outs, args) => ({kind: 'out', outs, args});
 
   const arithmetic = (create) => ({
     clone: creates(),
@@ -55,10 +55,12 @@ export function createMethodCases(mathue) {
   return [
     {name: 'Matrix3', type: Matrix3, create: matrix3, methods: {
       ...matrix(matrix3),
+      setNormalMatrix: mutates(() => [matrix4()]),
       set: mutates(() => [1.5, 2, 3, 4, 5, 6, 7, 8, 9]),
     }},
     {name: 'Matrix4', type: Matrix4, create: matrix4, methods: {
       ...matrix(matrix4),
+      decompose: out([0, 1, 2], () => [Vector3.zero(), Quaternion.identity(), Vector3.zero()]),
       set: mutates(() => [1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]),
       setScale: mutates(() => [vector3()]),
       setTranslation: mutates(() => [vector3()]),
@@ -71,11 +73,13 @@ export function createMethodCases(mathue) {
       perspective: mutates(() => [1.2, 0.1, 100, 1.5]),
     }},
     {name: 'PolarCoordinate3', type: PolarCoordinate3, create: polar, methods: {
-      toVector3: out(0, () => [Vector3.zero()]),
-      toTangentZ: out(0, () => [Vector3.zero()]),
+      toVector3: out([0], () => [Vector3.zero()]),
+      toTangentZ: out([0], () => [Vector3.zero()]),
     }},
     {name: 'Quaternion', type: Quaternion, create: quaternion, methods: {
       ...arithmetic(quaternion),
+      setFromXyzw: mutates(() => [0.5, 0.5, 0.5, 0.5]),
+      slerp: mutates(() => [new Quaternion(0.8, 0, 0.6, 0), 0.3]),
       set: mutates(() => [0.5, 0.5, 0.5, 0.5]),
       setIdentity: mutates(),
       // not a unit vector, to detect that the argument is normalized in place
@@ -99,6 +103,8 @@ export function createMethodCases(mathue) {
     }},
     {name: 'Vector2', type: Vector2, create: vector2, methods: {
       ...vector(vector2),
+      dot: {kind: 'reads', args: () => [vector2()]},
+      lerp: mutates(() => [vector2(), 0.3]),
       set: mutates(() => [0.5, 1.5]),
       setY: mutates(() => [0.5]),
       rotate: mutates(() => [0.7]),
@@ -106,15 +112,19 @@ export function createMethodCases(mathue) {
     }},
     {name: 'Vector3', type: Vector3, create: vector3, methods: {
       ...vector(vector3),
+      dot: {kind: 'reads', args: () => [vector3()]},
+      lerp: mutates(() => [vector3(), 0.3]),
       set: mutates(() => [0.5, 1.5, 2.5]),
       setY: mutates(() => [0.5]),
       setZ: mutates(() => [0.5]),
       cross: mutates(() => [new Vector3(0, 1, 0)]),
-      crossTo: out(1, () => [new Vector3(0, 1, 0), Vector3.zero()]),
+      crossTo: out([1], () => [new Vector3(0, 1, 0), Vector3.zero()]),
       applyMatrix3: mutates(() => [matrix3()]),
     }},
     {name: 'Vector4', type: Vector4, create: vector4, methods: {
       ...vector(vector4),
+      dot: {kind: 'reads', args: () => [vector4()]},
+      lerp: mutates(() => [vector4(), 0.3]),
       set: mutates(() => [0.5, 1.5, 2.5, 3.5]),
       setY: mutates(() => [0.5]),
       setZ: mutates(() => [0.5]),

@@ -11,6 +11,9 @@ const INDEX_B = 1;
 const INDEX_C = 2;
 const INDEX_D = 3;
 
+// sin(angle) is too small to divide by when two rotations are nearer than this
+const SLERP_LINEAR_THRESHOLD = 0.9995;
+
 /**
  * Represents a quaternion using Hamilton's notation: q = a + bi + cj + dk \
  * As a 4-dimensional vector, `elements` stores the real component first: `[a, b, c, d]`. \
@@ -515,6 +518,66 @@ class Quaternion implements Vector<4>, AdditiveGroup<Quaternion>, PartialMultipl
     const sin = Math.sin(radian / 2);
     temporary.set(Math.cos(radian / 2), 0, 0, sin);
     return this.multiply(temporary);
+  }
+
+  /**
+   * Sets components given in the order x, y, z, w, used by glTF and most shaders (mutates this)
+   * @param x the i-coefficient
+   * @param y the j-coefficient
+   * @param z the k-coefficient
+   * @param w the real component
+   * @returns this instance, for method chaining
+   * 
+   * @example
+   * ```ts
+   * const q = Quaternion.identity();
+   * q.setFromXyzw(2, 3, 4, 1);
+   * console.log(q.a, q.b, q.c, q.d); // 1 2 3 4
+   * ```
+   */
+  setFromXyzw(x: number, y: number, z: number, w: number): Quaternion {
+    return this.set(w, x, y, z);
+  }
+
+  /**
+   * Interpolates spherically between this rotation and other rotation along the shortest path (mutates this) \
+   * Both quaternions must be normalized.
+   * @param other rotation at t = 1
+   * @param t interpolation ratio, this rotation at t = 0
+   * @returns this instance, for method chaining
+   * 
+   * @example
+   * ```ts
+   * const q1 = Quaternion.identity();
+   * const q2 = Quaternion.fromAxisAndAngle(new Vector3(1, 0, 0), Math.PI);
+   * q1.slerp(q2, 0.5);
+   * console.log(q1); // (0.7071, 0.7071, 0, 0)
+   * ```
+   */
+  slerp(other: Quaternion, t: number): Quaternion {
+    const {a, b, c, d} = this;
+    const {a: oa, b: ob, c: oc, d: od} = other;
+    const dot = a * oa + b * ob + c * oc + d * od;
+    // q and -q are the same rotation: choose the nearer one
+    const sign = dot < 0 ? -1 : 1;
+    const cos = dot * sign;
+
+    let thisRatio = 1 - t;
+    let otherRatio = t * sign;
+    const isNear = cos > SLERP_LINEAR_THRESHOLD;
+    if (!isNear) {
+      const angle = Math.acos(cos);
+      const sin = Math.sin(angle);
+      thisRatio = Math.sin((1 - t) * angle) / sin;
+      otherRatio = Math.sin(t * angle) / sin * sign;
+    }
+
+    const {elements} = this;
+    elements[INDEX_A] = a * thisRatio + oa * otherRatio;
+    elements[INDEX_B] = b * thisRatio + ob * otherRatio;
+    elements[INDEX_C] = c * thisRatio + oc * otherRatio;
+    elements[INDEX_D] = d * thisRatio + od * otherRatio;
+    return isNear ? this.normalize() : this;
   }
 }
 

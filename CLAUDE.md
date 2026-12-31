@@ -11,8 +11,8 @@ WebGL / WebGPU 向けの TypeScript 数学ライブラリ。毎フレーム呼�
    - 計算した小数を別のメソッドに引数で渡すと、数値ごとに確保されることがある。計算はメソッドの中に直接書く
    - 判断は推測でなく `npm run check:alloc` の計測で行う。公開用ビルドでだけ起きる確保もある
    - static の一時オブジェクトを使うメソッドから、同じ一時オブジェクトを使う別のメソッドを呼ばない
-2. **自分を書き換えて `this` を返す**: 変更系メソッドはチェーンできるようにする。計算できない場合だけ `null` を返す（`invert()`、`divide()`）
-3. **引数を書き換えない**: 例外は、結果の書き込み先として渡す `out` だけ。`a.multiply(a)` のように自分自身を渡されても正しく動くこと
+2. **自分を書き換えて `this` を返す**: 変更系メソッドはチェーンできるようにする。計算できない場合だけ `null` を返す（`invert()`、`divide()`、`setNormalMatrix()`）
+3. **引数を書き換えない**: 例外は、結果の書き込み先として渡すものだけ（`crossTo()` の `out`、`decompose()` の 3 つなど）。`a.multiply(a)` のように自分自身を渡されても正しく動くこと
 4. **依存ゼロ**: `dependencies` と `peerDependencies` は空のまま。devDependencies は可
 5. **規約**: 行列は列優先。角度はラジアン。クォータニオンは `(a, b, c, d)` で `a` が実部（`elements` も同じ順。glTF やシェーダーの `xyzw` は `b, c, d, a`）。投影行列の既定の奥行きは WebGL の -1..1 で、WebGPU の 0..1 は `depthZeroToOne: true`
 6. **互換性**: 公開 API の削除・改名・挙動の変更は、先にユーザーに確認する
@@ -20,7 +20,7 @@ WebGL / WebGPU 向けの TypeScript 数学ライブラリ。毎フレーム呼�
 ## メソッドを追加・変更するとき
 
 - 公開するものは TSDoc（英語、`@param` / `@returns` / `@example`）を書き、型やクラスは `src/index.ts` から export する
-- `test/<クラス名>.test.ts` に値のテスト、`test/methodCases.mjs` に 1 行を追加する（ないとテストが落ちる）
+- `test/<クラス名>.test.ts` に値のテスト（期待値は、テスト対象と別の式か手計算で出す。回転は X・Y・Z 以外の斜めの軸も試す）、`test/methodCases.mjs` に 1 行を追加する（ないとテストが落ちる）
 - README の `ts` コードは型チェックされる。1 ブロックだけで動くように import から書く
 
 ## 確認

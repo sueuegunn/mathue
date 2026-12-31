@@ -1,6 +1,7 @@
 import type { AdditiveGroup } from "./AdditiveGroup";
 import type { Clonable } from "./Clonable";
 import type { Matrix } from "./Matrix";
+import type { Matrix4 } from "./Matrix4";
 import type { PartialMultiplicativeGroup } from "./PartialMultiplicativeGroup";
 import type { Scalable } from "./Scalable";
 
@@ -457,6 +458,53 @@ class Matrix3 implements Matrix<3>, AdditiveGroup<Matrix3>, PartialMultiplicativ
       return null;
     }
     return this.multiply(tmpMatrix);
+  }
+
+  /**
+   * Sets normal matrix, the inverse transpose of the upper left 3x3 of given matrix (mutates this) \
+   * It keeps normals perpendicular to surfaces under non-uniform scales. Normalize the transformed normals.
+   * @param matrix model matrix, or model view matrix
+   * @returns `this` instance for method chaining if the 3x3 is invertible, `null` otherwise
+   * 
+   * @example
+   * ```ts
+   * const model = Matrix4.identity().setScale(new Vector3(2, 1, 1));
+   * const m = Matrix3.identity();
+   * m.setNormalMatrix(model);
+   * console.log(m.elements); // [ 0.5, 0, 0, 0, 1, 0, 0, 0, 1 ]
+   * ```
+   */
+  setNormalMatrix(matrix: Matrix4): Matrix3 | null {
+    const {elements: e} = matrix;
+    const a00 = e[0];
+    const a01 = e[1];
+    const a02 = e[2];
+    const a10 = e[4];
+    const a11 = e[5];
+    const a12 = e[6];
+    const a20 = e[8];
+    const a21 = e[9];
+    const a22 = e[10];
+
+    const c00 = a11 * a22 - a12 * a21;
+    const c01 = a12 * a20 - a10 * a22;
+    const c02 = a10 * a21 - a11 * a20;
+    const determinant = a00 * c00 + a01 * c01 + a02 * c02;
+    if (determinant === 0 || !Number.isFinite(determinant)) {
+      return null;
+    }
+
+    const {elements} = this;
+    elements[0] = c00 / determinant;
+    elements[1] = c01 / determinant;
+    elements[2] = c02 / determinant;
+    elements[3] = (a02 * a21 - a01 * a22) / determinant;
+    elements[4] = (a00 * a22 - a02 * a20) / determinant;
+    elements[5] = (a01 * a20 - a00 * a21) / determinant;
+    elements[6] = (a01 * a12 - a02 * a11) / determinant;
+    elements[7] = (a02 * a10 - a00 * a12) / determinant;
+    elements[8] = (a00 * a11 - a01 * a10) / determinant;
+    return this;
   }
 }
 

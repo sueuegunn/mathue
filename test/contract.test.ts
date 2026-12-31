@@ -15,7 +15,7 @@ for (const {name: typeName, type, create, methods} of createMethodCases(mathue))
       expect(Object.keys(methods).sort()).toEqual(listPublicMethods(type).sort());
     });
 
-    for (const [name, {kind, args, out}] of Object.entries<any>(methods)) {
+    for (const [name, {kind, args, outs = []}] of Object.entries<any>(methods)) {
       if (kind === 'mutates') {
         it(`${name}() returns this`, () => {
           const self = create() as any;
@@ -32,7 +32,7 @@ for (const {name: typeName, type, create, methods} of createMethodCases(mathue))
 
       it(`${name}() does not change its inputs`, () => {
         const values = args();
-        const inputs = () => snapshot(values.filter((_: unknown, index: number) => index !== out));
+        const inputs = () => snapshot(values.filter((_: unknown, index: number) => !outs.includes(index)));
         const before = inputs();
         (create() as any)[name](...values);
         expect(inputs()).toBe(before);

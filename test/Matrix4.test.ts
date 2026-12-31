@@ -561,4 +561,52 @@ describe('Matrix4', () => {
     expect(v.z).toBeCloseTo(expected.d, 5);
     expect(m.determinant()).toBeCloseTo(1, 5);
   });
+
+  // the angles near PI cover each branch of the rotation
+  it.each([
+    [[1, 2, 3], 0.7, [2, 3, 4]],
+    [[5, 1, 1], 3, [2, 3, 4]],
+    [[1, 5, 1], 3, [2, 3, 4]],
+    [[1, 1, 5], 3, [2, 3, 4]],
+    [[1, 2, 3], 0.7, [-2, 3, 4]],
+    [[1, 2, 3], 0.7, [0.001, 0.001, 0.001]],
+  ])('decompose() axis %j, angle %d, scale %j', ([ax, ay, az], angle, [sx, sy, sz]) => {
+    const q = Quaternion.fromAxisAndAngle(new Vector3(ax, ay, az), angle);
+    const m = Matrix4.identity()
+      .multiplyTranslation(new Vector3(5, 6, 7))
+      .multiplyRotation(q)
+      .multiplyScale(new Vector3(sx, sy, sz));
+    const position = Vector3.zero();
+    const rotation = Quaternion.identity();
+    const scale = Vector3.zero();
+    m.decompose(position, rotation, scale);
+
+    expect(position.elements).toEqual([5, 6, 7]);
+    [sx, sy, sz].forEach((value, index) => expect(scale.elements[index]).toBeCloseTo(value, 5));
+    q.elements.forEach((value, index) => expect(rotation.elements[index]).toBeCloseTo(value, 5));
+  });
+
+  it('decompose() mirrored on another axis gives the same matrix', () => {
+    const m = Matrix4.identity()
+      .multiplyRotation(Quaternion.fromAxisAndAngle(new Vector3(1, 2, 3), 0.7))
+      .multiplyScale(new Vector3(2, -3, 4));
+    const position = Vector3.zero();
+    const rotation = Quaternion.identity();
+    const scale = Vector3.zero();
+    m.decompose(position, rotation, scale);
+
+    const composed = Matrix4.identity()
+      .multiplyTranslation(position)
+      .multiplyRotation(rotation)
+      .multiplyScale(scale);
+    composed.elements.forEach((value, index) => expect(value).toBeCloseTo(m.elements[index], 5));
+  });
+
+  it('decompose() with zero scale', () => {
+    const rotation = new Quaternion(0, 1, 0, 0);
+    const scale = Vector3.one();
+    Matrix4.identity().setScale(new Vector3(0, 1, 2)).decompose(Vector3.zero(), rotation, scale);
+    expect(scale.elements).toEqual([0, 1, 2]);
+    expect(rotation.elements).toEqual([1, 0, 0, 0]);
+  });
 });
