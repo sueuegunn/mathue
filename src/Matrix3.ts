@@ -210,9 +210,9 @@ class Matrix3 implements Matrix<3>, AdditiveGroup<Matrix3>, PartialMultiplicativ
    * //   0, 0, 1 ]
    * ```
    */
-  copy(other: Matrix3): void {
+  copy(other: Matrix3): Matrix3 {
     const [e00, e01, e02, e10, e11, e12, e20, e21, e22] = other.elements;
-    this.set(e00, e01, e02, e10, e11, e12, e20, e21, e22);
+    return this.set(e00, e01, e02, e10, e11, e12, e20, e21, e22);
   }
 
   /**

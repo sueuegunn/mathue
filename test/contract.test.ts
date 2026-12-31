@@ -5,20 +5,6 @@ import {createMethodCases, listPublicMethods} from './methodCases.mjs';
 
 // Design rules from README.md, checked for every public method.
 
-// Existing violations. Remove an entry when it is fixed: the test then fails until you do.
-// Never add one to make a new method pass.
-const KNOWN_NOT_CHAINABLE = [
-  'Matrix3.copy',
-  'Matrix4.copy',
-  'Quaternion.setIdentity',
-  'Quaternion.setAxisAndAngle',
-  'Vector4.set',
-  'Vector4.copy',
-];
-const KNOWN_ARGUMENT_MUTATION = [
-  'Quaternion.setAxisAndAngle',
-];
-
 const snapshot = (value: unknown) => JSON.stringify(value, (_key, v) =>
   v instanceof Float32Array ? [...v] : v
 );
@@ -30,11 +16,8 @@ for (const {name: typeName, type, create, methods} of createMethodCases(mathue))
     });
 
     for (const [name, {kind, args, out}] of Object.entries<any>(methods)) {
-      const fullName = `${typeName}.${name}`;
-
       if (kind === 'mutates') {
-        const test = KNOWN_NOT_CHAINABLE.includes(fullName) ? it.fails : it;
-        test(`${name}() returns this`, () => {
+        it(`${name}() returns this`, () => {
           const self = create() as any;
           expect(self[name](...args())).toBe(self);
         });
@@ -47,8 +30,7 @@ for (const {name: typeName, type, create, methods} of createMethodCases(mathue))
         });
       }
 
-      const test = KNOWN_ARGUMENT_MUTATION.includes(fullName) ? it.fails : it;
-      test(`${name}() does not change its inputs`, () => {
+      it(`${name}() does not change its inputs`, () => {
         const values = args();
         const inputs = () => snapshot(values.filter((_: unknown, index: number) => index !== out));
         const before = inputs();

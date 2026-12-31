@@ -194,8 +194,8 @@ class Quaternion implements AdditiveGroup<Quaternion>, PartialMultiplicativeGrou
    * console.log(q); // (1, 0, 0, 0)
    * ```
    */
-  setIdentity(): void {
-    this.set(1, 0, 0, 0);
+  setIdentity(): Quaternion {
+    return this.set(1, 0, 0, 0);
   }
 
   /**
@@ -213,15 +213,14 @@ class Quaternion implements AdditiveGroup<Quaternion>, PartialMultiplicativeGrou
    * ```
    */
 
-  setAxisAndAngle(axis: Vector3, angle: number): void {
+  setAxisAndAngle(axis: Vector3, angle: number): Quaternion {
     if (axis.isZero()) {
       return this.setIdentity();
     }
 
-    axis.normalize();
     const {x, y, z} = axis;
-    const sin = Math.sin(angle / 2);
-    this.set(Math.cos(angle / 2), x * sin, y * sin, z * sin);
+    const sin = Math.sin(angle / 2) / axis.length();
+    return this.set(Math.cos(angle / 2), x * sin, y * sin, z * sin);
   }
 
   /**

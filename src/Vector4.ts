@@ -258,11 +258,12 @@ class Vector4 implements Vector<4>, AdditiveGroup<Vector4>, Scalable<Vector4>, N
    * console.log(v); // (5, 6, 7, 8)
    * ```
    */
-  set(x: number, y: number, z: number, w: number): void {
+  set(x: number, y: number, z: number, w: number): Vector4 {
     this.x = x;
     this.y = y;
     this.z = z;
     this.w = w;
+    return this;
   }
 
   /**
@@ -278,9 +279,9 @@ class Vector4 implements Vector<4>, AdditiveGroup<Vector4>, Scalable<Vector4>, N
    * console.log(v2); // (5, 6, 7, 8)
    * ```
    */
-  copy(other: Vector4): void {
+  copy(other: Vector4): Vector4 {
     const {x, y, z, w} = other;
-    this.set(x, y, z, w);
+    return this.set(x, y, z, w);
   }
 
   /**
