@@ -32,7 +32,7 @@ WebGL / WebGPU 向けの TypeScript 数学ライブラリ。毎フレーム呼�
 
 ## リリース
 
-`master` 以外のブランチで `npm run version:minor` などで版を上げ、`master` にマージしてから、`package.json` と同じ版のタグ（`v` なし、例 `0.2.0`）を push すると npm に公開される。
+`master` 以外のブランチで `npm run version:minor` などで版を上げ、`CHANGELOG.md` に変更点を書き、`npm run docs` で `docs/` を更新する。`master` にマージしてから、`package.json` と同じ版のタグ（`v` なし、例 `0.2.0`）を push すると npm に公開される。
 push、マージ、タグ付けは、毎回ユーザーの確認を取ってから行う。公開した版は取り消せない。
 
 `docs/` は `npm run docs` の生成物なので手で編集しない。

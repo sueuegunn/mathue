@@ -148,6 +148,25 @@ const options = { depthZeroToOne: true };
 projection.orthographic(left, right, bottom, top, near, far, options);
 ```
 
+```ts
+// Interpolates between two poses
+import {Vector3, Matrix4, Quaternion} from 'mathue';
+
+const position = new Vector3(0, 0, 0);
+const rotation = Quaternion.identity();
+const nextPosition = new Vector3(1, 2, 3);
+// glTF stores rotations in the order x, y, z, w
+const nextRotation = Quaternion.identity().setFromXyzw(0, 1, 0, 0);
+
+const t = 0.5;
+position.lerp(nextPosition, t);
+rotation.slerp(nextRotation, t);
+
+const model = Matrix4.identity()
+  .multiplyTranslation(position)
+  .multiplyRotation(rotation);
+```
+
 <br>
 
 ## 📚 API Overview
@@ -164,6 +183,8 @@ projection.orthographic(left, right, bottom, top, near, far, options);
 * Quaternion (For rotation without gimbal lock)
 
 See the [Full Documentation](https://sueuegunn.github.io/mathue/index.html) for details.
+
+See [CHANGELOG.md](CHANGELOG.md) for changes in each version.
 
 <br>
 
