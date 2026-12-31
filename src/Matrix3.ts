@@ -1,6 +1,5 @@
 import type { AdditiveGroup } from "./AdditiveGroup";
 import type { Clonable } from "./Clonable";
-import { range } from "./functions";
 import type { Matrix } from "./Matrix";
 import type { PartialMultiplicativeGroup } from "./PartialMultiplicativeGroup";
 import type { Scalable } from "./Scalable";
@@ -251,9 +250,10 @@ class Matrix3 implements Matrix<3>, AdditiveGroup<Matrix3>, PartialMultiplicativ
    * ```
    */
   add(other: Matrix3): Matrix3 {
-    const {order} = this;
-    for (const index of range(order ** 2)) {
-      this.elements[index] += other.elements[index];
+    const {elements} = this;
+    const {elements: otherElements} = other;
+    for (let index = 0; index < elements.length; index++) {
+      elements[index] += otherElements[index];
     }
     return this;
   }
@@ -275,9 +275,10 @@ class Matrix3 implements Matrix<3>, AdditiveGroup<Matrix3>, PartialMultiplicativ
    * ```
    */
   subtract(other: Matrix3): Matrix3 {
-    const {order} = this;
-    for (const index of range(order ** 2)) {
-      this.elements[index] -= other.elements[index];
+    const {elements} = this;
+    const {elements: otherElements} = other;
+    for (let index = 0; index < elements.length; index++) {
+      elements[index] -= otherElements[index];
     }
     return this;
   }
@@ -298,9 +299,9 @@ class Matrix3 implements Matrix<3>, AdditiveGroup<Matrix3>, PartialMultiplicativ
    * ```
    */
   multiplyScalar(scalar: number): Matrix3 {
-    const {order} = this;
-    for (const index of range(order ** 2)) {
-      this.elements[index] *= scalar;
+    const {elements} = this;
+    for (let index = 0; index < elements.length; index++) {
+      elements[index] *= scalar;
     }
     return this;
   }
@@ -321,9 +322,9 @@ class Matrix3 implements Matrix<3>, AdditiveGroup<Matrix3>, PartialMultiplicativ
    * ```
    */
   divideScalar(scalar: number): Matrix3 {
-    const {order} = this;
-    for (const index of range(order ** 2)) {
-      this.elements[index] /= scalar;
+    const {elements} = this;
+    for (let index = 0; index < elements.length; index++) {
+      elements[index] /= scalar;
     }
     return this;
   }

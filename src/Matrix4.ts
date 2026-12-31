@@ -2,7 +2,6 @@ import type { Matrix } from "./Matrix";
 import type { AdditiveGroup } from "./AdditiveGroup";
 import type { Scalable } from "./Scalable";
 import type { Clonable } from "./Clonable";
-import { range } from "./functions";
 import type { Quaternion } from "./Quaternion";
 import { Vector3 } from "./Vector3";
 import type { PartialMultiplicativeGroup } from "./PartialMultiplicativeGroup";
@@ -315,16 +314,8 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
    * ```
    */
   setScale(scale: Vector3): Matrix4 {
-    this.setIdentity();
-    const {order} = this;
-    for (const row of range(order)) {
-      const scalar = row === order - 1 ? 1 : scale.elements[row];
-      for (const column of range(order)) {
-        const index = row * order + column;
-        this.elements[index] *= scalar;
-      }
-    }
-    return this;
+    const {x, y, z} = scale;
+    return this.set(x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1);
   }
 
   /**
@@ -421,9 +412,10 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
    * ```
    */
   add(other: Matrix4): Matrix4 {
-    const {order} = this;
-    for (const index of range(order ** 2)) {
-      this.elements[index] += other.elements[index];
+    const {elements} = this;
+    const {elements: otherElements} = other;
+    for (let index = 0; index < elements.length; index++) {
+      elements[index] += otherElements[index];
     }
     return this;
   }
@@ -446,9 +438,10 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
    * ```
    */
   subtract(other: Matrix4): Matrix4 {
-    const {order} = this;
-    for (const index of range(order ** 2)) {
-      this.elements[index] -= other.elements[index];
+    const {elements} = this;
+    const {elements: otherElements} = other;
+    for (let index = 0; index < elements.length; index++) {
+      elements[index] -= otherElements[index];
     }
     return this;
   }
@@ -470,9 +463,9 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
    * ```
    */
   multiplyScalar(scalar: number): Matrix4 {
-    const {order} = this;
-    for (const index of range(order ** 2)) {
-      this.elements[index] *= scalar;
+    const {elements} = this;
+    for (let index = 0; index < elements.length; index++) {
+      elements[index] *= scalar;
     }
     return this;
   }
@@ -494,9 +487,9 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
    * ```
    */
   divideScalar(scalar: number): Matrix4 {
-    const {order} = this;
-    for (const index of range(order ** 2)) {
-      this.elements[index] /= scalar;
+    const {elements} = this;
+    for (let index = 0; index < elements.length; index++) {
+      elements[index] /= scalar;
     }
     return this;
   }
