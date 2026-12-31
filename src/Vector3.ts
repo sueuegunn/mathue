@@ -5,7 +5,7 @@ import type { Normalizable } from "./Normalizable";
 import type { Clonable } from "./Clonable";
 import { Matrix4 } from "./Matrix4";
 import type { Quaternion } from "./Quaternion";
-import { Matrix3 } from "./Matrix3";
+import type { Matrix3 } from "./Matrix3";
 
 const INDEX_X = 0;
 const INDEX_Y = 1;
@@ -46,14 +46,6 @@ class Vector3 implements Vector<3>, AdditiveGroup<Vector3>, Scalable<Vector3>, N
    * ```
    */
   readonly elements: [number, number, number];
-
-  private static _tmpMatrix3?: Matrix3;
-  private static get tmpMatrix3(): Matrix3 {
-    if (!this._tmpMatrix3) {
-      this._tmpMatrix3 = Matrix3.identity();
-    }
-    return this._tmpMatrix3;
-  }
 
   private static _tmpMatrix4?: Matrix4
   private static get tmpMatrix4(): Matrix4 {
@@ -435,11 +427,14 @@ class Vector3 implements Vector<3>, AdditiveGroup<Vector3>, Scalable<Vector3>, N
    * @returns this instance, for method chaining
    */
   applyMatrix3(matrix: Matrix3): Vector3 {
-    const {tmpMatrix3} = Vector3;
-    tmpMatrix3.copy(matrix);
-    const {x, y, z} = tmpMatrix3._applyVector(this.x, this.y, this.z);
-    this.set(x, y, z);
-    return this;
+    // calculated inline: passing numbers to another method may allocate them
+    const {x, y, z} = this;
+    const {elements: e} = matrix;
+    return this.set(
+      e[0] * x + e[3] * y + e[6] * z,
+      e[1] * x + e[4] * y + e[7] * z,
+      e[2] * x + e[5] * y + e[8] * z
+    );
   }
 
   /**
@@ -469,11 +464,7 @@ class Vector3 implements Vector<3>, AdditiveGroup<Vector3>, Scalable<Vector3>, N
    * @returns this instance, for method chaining
    */
   applyQuaternion(quaternion: Quaternion): Vector3 {
-    const {tmpMatrix4: tmpMatrix} = Vector3;
-    tmpMatrix.setRotation(quaternion);
-    const {x, y, z} = tmpMatrix._applyVector(this.x, this.y, this.z, 0);
-    this.set(x, y, z);
-    return this;
+    return this.applyMatrix4(Vector3.tmpMatrix4.setRotation(quaternion));
   }
 }
 

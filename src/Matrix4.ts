@@ -3,12 +3,10 @@ import type { AdditiveGroup } from "./AdditiveGroup";
 import type { Scalable } from "./Scalable";
 import type { Clonable } from "./Clonable";
 import type { Quaternion } from "./Quaternion";
-import { Vector3 } from "./Vector3";
+import type { Vector3 } from "./Vector3";
 import type { PartialMultiplicativeGroup } from "./PartialMultiplicativeGroup";
-import { Vector4 } from "./Vector4";
 
 const EPSILON = 1.0e-8;
-const DEFAULT_DEPTH_ZERO_TO_ONE = false;
 
 /**
  * Options for generating a projection matrix.
@@ -59,14 +57,6 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
       this._tmpMatrix = Matrix4.identity();
     }
     return this._tmpMatrix;
-  }
-
-  private static _tmpVector?: Vector4;
-  private static get tmpVector(): Vector4 {
-    if (!this._tmpVector) {
-      this._tmpVector = Vector4.zero();
-    }
-    return this._tmpVector;
   }
 
   /**
@@ -823,7 +813,7 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
     far: number,
     options?: ProjectionOptions
   ): Matrix4 {
-    const depthZeroToOne = options?.depthZeroToOne ?? DEFAULT_DEPTH_ZERO_TO_ONE;
+    const depthZeroToOne = options?.depthZeroToOne ?? false;
 
     const width = right - left;
     const height = top - bottom;
@@ -868,9 +858,11 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
     options?: ProjectionOptions
   ): Matrix4 {
     const f = 1.0 / Math.tan(verticalFov / 2);
-    this.set(f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, 1, -1, 0, 0, 1, 0);
+    this.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, -1, 0, 0, 1, 0);
+    this.elements[0] = f / aspect;
+    this.elements[5] = f;
 
-    const depthZeroToOne = options?.depthZeroToOne ?? DEFAULT_DEPTH_ZERO_TO_ONE;
+    const depthZeroToOne = options?.depthZeroToOne ?? false;
     const coefficient = depthZeroToOne ? 1 : 2;
 
     if (far !== Infinity) {
@@ -883,37 +875,6 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
     }
 
     return this;
-  }
-
-  /** @ignore */
-  _applyVector(x: number, y: number, z: number, w: number): Vector4 {
-    const {tmpVector} = Matrix4;
-    tmpVector.set(x, y, z, w);
-
-    const {elements} = this;
-    const e00 = elements[0];
-    const e01 = elements[1];
-    const e02 = elements[2];
-    const e03 = elements[3];
-    const e10 = elements[4];
-    const e11 = elements[5];
-    const e12 = elements[6];
-    const e13 = elements[7];
-    const e20 = elements[8];
-    const e21 = elements[9];
-    const e22 = elements[10];
-    const e23 = elements[11];
-    const e30 = elements[12];
-    const e31 = elements[13];
-    const e32 = elements[14];
-    const e33 = elements[15];
-    const xOut = e00 * x + e10 * y + e20 * z + e30 * w;
-    const yOut = e01 * x + e11 * y + e21 * z + e31 * w;
-    const zOut = e02 * x + e12 * y + e22 * z + e32 * w;
-    const wOut = e03 * x + e13 * y + e23 * z + e33 * w;
-    tmpVector.set(xOut, yOut, zOut, wOut);
-
-    return tmpVector;
   }
 }
 

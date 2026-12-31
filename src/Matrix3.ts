@@ -3,7 +3,6 @@ import type { Clonable } from "./Clonable";
 import type { Matrix } from "./Matrix";
 import type { PartialMultiplicativeGroup } from "./PartialMultiplicativeGroup";
 import type { Scalable } from "./Scalable";
-import { Vector3 } from "./Vector3";
 
 const EPSILON = 1.0e-8;
 
@@ -38,14 +37,6 @@ class Matrix3 implements Matrix<3>, AdditiveGroup<Matrix3>, PartialMultiplicativ
       this._tmpMatrix = Matrix3.identity();
     }
     return this._tmpMatrix;
-  }
-
-  private static _tmpVector?: Vector3;
-  private static get tmpVector(): Vector3 {
-    if (!this._tmpVector) {
-      this._tmpVector = Vector3.zero();
-    }
-    return this._tmpVector;
   }
 
   /**
@@ -468,29 +459,6 @@ class Matrix3 implements Matrix<3>, AdditiveGroup<Matrix3>, PartialMultiplicativ
       return null;
     }
     return this.multiply(tmpMatrix);
-  }
-
-  /** @ignore */
-  _applyVector(x: number, y: number, z: number): Vector3 {
-    const {tmpVector} = Matrix3;
-    tmpVector.set(x, y, z);
-
-    const {elements} = this;
-    const e00 = elements[0];
-    const e01 = elements[1];
-    const e02 = elements[2];
-    const e10 = elements[3];
-    const e11 = elements[4];
-    const e12 = elements[5];
-    const e20 = elements[6];
-    const e21 = elements[7];
-    const e22 = elements[8];
-    const xOut = e00 * x + e10 * y + e20 * z;
-    const yOut = e01 * x + e11 * y + e21 * z;
-    const zOut = e02 * x + e12 * y + e22 * z;
-    tmpVector.set(xOut, yOut, zOut);
-
-    return tmpVector;
   }
 }
 
