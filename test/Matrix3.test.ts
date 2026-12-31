@@ -233,4 +233,17 @@ describe('Matrix3', () => {
     const result = m1.divide(m2);
     expect(result).toBeNull();
   });
+
+  it('invert() calculates matrix of small scale', () => {
+    const scale = 0.0001;
+    const m = Matrix3.identity().multiplyScalar(scale);
+    const i = m.clone().invert();
+    expect(i).not.toBeNull();
+    expect(i!.elements[0] * scale).toBeCloseTo(1, 5);
+  });
+
+  it('invert() does not calculate matrix with NaN', () => {
+    const m = Matrix3.identity().multiplyScalar(NaN);
+    expect(m.invert()).toBeNull();
+  });
 });

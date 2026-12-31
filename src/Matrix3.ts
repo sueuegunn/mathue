@@ -4,8 +4,6 @@ import type { Matrix } from "./Matrix";
 import type { PartialMultiplicativeGroup } from "./PartialMultiplicativeGroup";
 import type { Scalable } from "./Scalable";
 
-const EPSILON = 1.0e-8;
-
 /**
  * 3x3 matrix class. It looks column-major order. And post multiplied.
  */
@@ -397,7 +395,7 @@ class Matrix3 implements Matrix<3>, AdditiveGroup<Matrix3>, PartialMultiplicativ
    */
   invert(): Matrix3 | null {
     const determinant = this.determinant();
-    if (Math.abs(determinant) < EPSILON) {
+    if (determinant === 0 || !Number.isFinite(determinant)) {
       return null;
     }
 

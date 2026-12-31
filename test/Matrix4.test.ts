@@ -500,5 +500,50 @@ describe('Matrix4', () => {
     expect(vertex.y).toBeCloseTo(4, PRECISION);
     expect(vertex.z).toBeCloseTo(7, PRECISION);
   });
-});
 
+  it('invert() calculates matrix of small scale', () => {
+    const scale = 0.0001;
+    const m = Matrix4.identity()
+      .multiplyTranslation(new Vector3(1, 2, 3))
+      .multiplyScale(new Vector3(scale, scale, scale));
+    const i = m.clone().invert();
+    expect(i).not.toBeNull();
+
+    const v = new Vector3(4, 5, 6).applyMatrix4(m).applyMatrix4(i!);
+    expect(v.x).toBeCloseTo(4, 1);
+    expect(v.y).toBeCloseTo(5, 1);
+    expect(v.z).toBeCloseTo(6, 1);
+  });
+
+  it('invert() does not calculate matrix with NaN', () => {
+    const m = Matrix4.identity().multiplyScalar(NaN);
+    expect(m.invert()).toBeNull();
+  });
+
+  // expected: right and up vectors of the camera
+  it.each([
+    ['down', [0, 5, 0], [0, 1, 0], [1, 0, 0], [0, 0, -1]],
+    ['up', [0, -5, 0], [0, 1, 0], [1, 0, 0], [0, 0, 1]],
+    ['down (z-up)', [0, 0, 5], [0, 0, 1], [0, 1, 0], [-1, 0, 0]],
+  ])('lookAt() straight %s', (_name, position, up, right, screenUp) => {
+    const [px, py, pz] = position;
+    const [ux, uy, uz] = up;
+    const m = Matrix4.identity();
+    m.lookAt(new Vector3(px, py, pz), Vector3.zero(), new Vector3(ux, uy, uz));
+    const {elements: e} = m;
+    [e[0], e[4], e[8]].forEach((value, index) => expect(value).toBeCloseTo(right[index], PRECISION));
+    [e[1], e[5], e[9]].forEach((value, index) => expect(value).toBeCloseTo(screenUp[index], PRECISION));
+    expect(m.determinant()).toBeCloseTo(1, PRECISION);
+  });
+
+  it('lookAt() along up vector of any direction', () => {
+    const up = new Vector3(1, 2, 3);
+    const m = Matrix4.identity().lookAt(new Vector3(0.3, 0.6, 0.9), Vector3.zero(), up);
+    expect(m.determinant()).toBeCloseTo(1, 5);
+  });
+
+  it('lookAt() with zero up vector', () => {
+    const m = Matrix4.identity().lookAt(new Vector3(0, 0, 5), Vector3.zero(), Vector3.zero());
+    expect(m.determinant()).toBeCloseTo(1, 5);
+  });
+});

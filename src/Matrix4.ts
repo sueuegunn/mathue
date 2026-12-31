@@ -626,7 +626,7 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
    */
   invert(): Matrix4 | null {
     const determinant = this.determinant();
-    if (Math.abs(determinant) < EPSILON) {
+    if (determinant === 0 || !Number.isFinite(determinant)) {
       return null;
     }
 
@@ -735,7 +735,8 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
   }
 
   /**
-   * Sets view transformation matrix (mutates this)
+   * Sets view transformation matrix (mutates this) \
+   * When looking along the up vector, the right vector is chosen from another axis.
    * @param position camera position
    * @param target camera target looking at
    * @param up up vector of camera
@@ -768,12 +769,22 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
     let ax = uy * cz - uz * cy;
     let ay = uz * cx - ux * cz;
     let az = ux * cy - uy * cx;
-    const aLength = Math.sqrt(ax ** 2 + ay ** 2 + az ** 2);
-    if (aLength > 0) {
-      ax /= aLength;
-      ay /= aLength;
-      az /= aLength;
+    let aLength = Math.sqrt(ax ** 2 + ay ** 2 + az ** 2);
+    const uLength = Math.sqrt(ux ** 2 + uy ** 2 + uz ** 2);
+    if (aLength <= EPSILON * uLength) {
+      // looking along the up vector: choose the right vector from another axis
+      const vx = uLength > 0 ? ux / uLength : cx;
+      const vy = uLength > 0 ? uy / uLength : cy;
+      const vz = uLength > 0 ? uz / uLength : cz;
+      const isAlongZ = Math.abs(vz) > 0.9;
+      ax = isAlongZ ? 0 : vy;
+      ay = isAlongZ ? vz : -vx;
+      az = isAlongZ ? -vy : 0;
+      aLength = Math.sqrt(ax ** 2 + ay ** 2 + az ** 2);
     }
+    ax /= aLength;
+    ay /= aLength;
+    az /= aLength;
 
     let bx = cy * az - cz * ay;
     let by = cz * ax - cx * az;
