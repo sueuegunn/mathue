@@ -449,19 +449,18 @@ class Vector3 implements Vector<3>, AdditiveGroup<Vector3>, Scalable<Vector3>, N
    * @returns this instance, for method chaining
    */
   applyMatrix4(matrix: Matrix4, options?: ApplyMatrix4Options): Vector3 {
-    const {tmpMatrix4} = Vector3;
-    tmpMatrix4.copy(matrix);
-
+    // calculated inline: passing numbers to another method may allocate them
     const asDirection = options?.asDirection ?? DEFAULT_AS_DIRECTION;
+    const {x, y, z} = this;
+    const {elements: e} = matrix;
     const beforeW = asDirection ? 0 : 1;
-
-    const {x, y, z, w} = tmpMatrix4._applyVector(this.x, this.y, this.z, beforeW);
-
-    const afterX = asDirection || w === 0 ? x : x / w;
-    const afterY = asDirection || w === 0 ? y : y / w;
-    const afterZ = asDirection || w === 0 ? z : z / w;
-    this.set(afterX, afterY, afterZ);
-    return this;
+    const afterW = e[3] * x + e[7] * y + e[11] * z + e[15] * beforeW;
+    const divisor = asDirection || afterW === 0 ? 1 : afterW;
+    return this.set(
+      (e[0] * x + e[4] * y + e[8] * z + e[12] * beforeW) / divisor,
+      (e[1] * x + e[5] * y + e[9] * z + e[13] * beforeW) / divisor,
+      (e[2] * x + e[6] * y + e[10] * z + e[14] * beforeW) / divisor
+    );
   }
 
   /**

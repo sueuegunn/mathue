@@ -370,11 +370,13 @@ class Vector2 implements Vector<2>, AdditiveGroup<Vector2>, Scalable<Vector2>, N
    * @returns this instance, for method chaining
    */
   applyMatrix4(matrix: Matrix4): Vector2 {
-    const {tmpMatrix4} = Vector2;
-    tmpMatrix4.copy(matrix);
-    const {x, y} = tmpMatrix4._applyVector(this.x, this.y, 0, 0);
-    this.set(x, y);
-    return this;
+    // calculated inline: passing numbers to another method may allocate them
+    const {x, y} = this;
+    const {elements: e} = matrix;
+    return this.set(
+      e[0] * x + e[4] * y,
+      e[1] * x + e[5] * y
+    );
   }
 
   /**

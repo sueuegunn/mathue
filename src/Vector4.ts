@@ -408,12 +408,15 @@ class Vector4 implements Vector<4>, AdditiveGroup<Vector4>, Scalable<Vector4>, N
    * @returns this instance, for method chaining
    */
   applyMatrix4(matrix: Matrix4): Vector4 {
-    const {tmpMatrix4} = Vector4;
-    tmpMatrix4.copy(matrix);
+    // calculated inline: passing numbers to another method may allocate them
     const {x, y, z, w} = this;
-    const tmpVector = tmpMatrix4._applyVector(x, y, z, w);
-    this.copy(tmpVector);
-    return this;
+    const {elements: e} = matrix;
+    return this.set(
+      e[0] * x + e[4] * y + e[8] * z + e[12] * w,
+      e[1] * x + e[5] * y + e[9] * z + e[13] * w,
+      e[2] * x + e[6] * y + e[10] * z + e[14] * w,
+      e[3] * x + e[7] * y + e[11] * z + e[15] * w
+    );
   }
 
   /**
