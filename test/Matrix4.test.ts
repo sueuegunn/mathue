@@ -546,4 +546,19 @@ describe('Matrix4', () => {
     const m = Matrix4.identity().lookAt(new Vector3(0, 0, 5), Vector3.zero(), Vector3.zero());
     expect(m.determinant()).toBeCloseTo(1, 5);
   });
+
+  // compared with q * v * conjugate(q), which does not depend on setRotation()
+  it.each([
+    [1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [0, -1, 1], [1, 2, 3], [-3, 1, -2],
+  ])('setRotation() around axis (%d, %d, %d)', (x, y, z) => {
+    const q = Quaternion.fromAxisAndAngle(new Vector3(x, y, z), 0.7);
+    const m = Matrix4.identity().setRotation(q);
+    const v = new Vector3(4, 5, 6).applyMatrix4(m);
+
+    const expected = q.clone().multiply(new Quaternion(0, 4, 5, 6)).multiply(q.clone().conjugate());
+    expect(v.x).toBeCloseTo(expected.b, 5);
+    expect(v.y).toBeCloseTo(expected.c, 5);
+    expect(v.z).toBeCloseTo(expected.d, 5);
+    expect(m.determinant()).toBeCloseTo(1, 5);
+  });
 });
