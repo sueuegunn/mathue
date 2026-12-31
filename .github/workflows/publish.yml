@@ -22,3 +22,10 @@ jobs:
         run: |
           rm -f .npmrc
           npm publish --provenance --access public
+  github-release:
+    needs: publish
+    permissions:
+      contents: write
+    uses: ./.github/workflows/github-release.yml
+    with:
+      tag: ${{ github.ref_name }}
