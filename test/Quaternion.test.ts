@@ -220,4 +220,54 @@ describe('Quaternion', () => {
     expect(q.c).toBeCloseTo(0, PRECISION);
     expect(q.d).toBeCloseTo(Math.SQRT1_2, PRECISION);
   });
+
+  it('elements are ordered as a, b, c, d', () => {
+    const q = new Quaternion(1, 2, 3, 4);
+    expect(q.dimension).toBe(4);
+    expect(q.elements).toEqual([1, 2, 3, 4]);
+  });
+
+  it('length()', () => {
+    const q = new Quaternion(1, 2, 2, 4);
+    expect(q.length()).toBe(5);
+  });
+
+  it('normalize()', () => {
+    const q = new Quaternion(1, 2, 2, 4);
+    q.normalize();
+    expect(q.a).toBeCloseTo(0.2, PRECISION);
+    expect(q.b).toBeCloseTo(0.4, PRECISION);
+    expect(q.c).toBeCloseTo(0.4, PRECISION);
+    expect(q.d).toBeCloseTo(0.8, PRECISION);
+  });
+
+  it('normalize() does not change zero', () => {
+    const q = new Quaternion(0, 0, 0, 0);
+    q.normalize();
+    expect(q.elements).toEqual([0, 0, 0, 0]);
+  });
+
+  it('setFromXyzw()', () => {
+    const q = Quaternion.identity().setFromXyzw(2, 3, 4, 1);
+    expect(q.elements).toEqual([1, 2, 3, 4]);
+  });
+
+  it.each([0, 0.25, 0.5, 1])('slerp() rotates at constant speed (t = %d)', (t) => {
+    // the second angle is near enough to use linear interpolation
+    for (const angle of [2, 0.01]) {
+      const axis = new Vector3(1, 2, 3);
+      const q = Quaternion.fromAxisAndAngle(axis, 0.3);
+      q.slerp(Quaternion.fromAxisAndAngle(axis, 0.3 + angle), t);
+      const expected = Quaternion.fromAxisAndAngle(axis, 0.3 + angle * t);
+      q.elements.forEach((value, index) => expect(value).toBeCloseTo(expected.elements[index], PRECISION));
+    }
+  });
+
+  it('slerp() takes the shortest path', () => {
+    const axis = new Vector3(0, 1, 0);
+    const q = Quaternion.identity();
+    q.slerp(Quaternion.fromAxisAndAngle(axis, 1).multiplyScalar(-1), 0.5);
+    const expected = Quaternion.fromAxisAndAngle(axis, 0.5);
+    q.elements.forEach((value, index) => expect(value).toBeCloseTo(expected.elements[index], PRECISION));
+  });
 });

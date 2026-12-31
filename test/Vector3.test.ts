@@ -197,4 +197,15 @@ describe('Vector3', () => {
     expect(v.y).toBeCloseTo(4, PRECISION);
     expect(v.z).toBeCloseTo(9, PRECISION);
   });
+
+  it('dot()', () => {
+    expect(new Vector3(1, 2, 3).dot(new Vector3(5, 6, 7))).toBe(38);
+  });
+
+  it('lerp()', () => {
+    const other = new Vector3(5, 6, 7);
+    expect(new Vector3(1, 2, 3).lerp(other, 0).elements).toEqual([1, 2, 3]);
+    expect(new Vector3(1, 2, 3).lerp(other, 0.5).elements).toEqual([3, 4, 5]);
+    expect(new Vector3(1, 2, 3).lerp(other, 1).elements).toEqual([5, 6, 7]);
+  });
 });

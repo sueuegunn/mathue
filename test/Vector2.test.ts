@@ -166,4 +166,15 @@ describe('Vector2', () => {
     expect(v.x).toBeCloseTo(-1, PRECISION);
     expect(v.y).toBeCloseTo(1, PRECISION);
   });
+
+  it('dot()', () => {
+    expect(new Vector2(1, 2).dot(new Vector2(5, 6))).toBe(17);
+  });
+
+  it('lerp()', () => {
+    const other = new Vector2(5, 6);
+    expect(new Vector2(1, 2).lerp(other, 0).elements).toEqual([1, 2]);
+    expect(new Vector2(1, 2).lerp(other, 0.5).elements).toEqual([3, 4]);
+    expect(new Vector2(1, 2).lerp(other, 1).elements).toEqual([5, 6]);
+  });
 });

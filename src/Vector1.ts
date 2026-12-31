@@ -5,7 +5,7 @@ import type { Normalizable } from "./Normalizable";
 import type { Clonable } from "./Clonable";
 import { Matrix4 } from "./Matrix4";
 import type { Quaternion } from "./Quaternion";
-import { Matrix3 } from "./Matrix3";
+import type { Matrix3 } from "./Matrix3";
 
 const INDEX_X = 0;
 
@@ -27,14 +27,6 @@ class Vector1 implements Vector<1>, AdditiveGroup<Vector1>, Scalable<Vector1>, N
    * ```
    */
   readonly elements: [number];
-
-  private static _tmpMatrix3?: Matrix3;
-  private static get tmpMatrix3(): Matrix3 {
-    if (!this._tmpMatrix3) {
-      this._tmpMatrix3 = Matrix3.identity();
-    }
-    return this._tmpMatrix3;
-  }
 
   private static _tmpMatrix4?: Matrix4;
   private static get tmpMatrix4(): Matrix4 {
@@ -293,11 +285,9 @@ class Vector1 implements Vector<1>, AdditiveGroup<Vector1>, Scalable<Vector1>, N
    * @returns this instance, for method chaining
    */
   applyMatrix3(matrix: Matrix3): Vector1 {
-    const {tmpMatrix3} = Vector1;
-    tmpMatrix3.copy(matrix);
-    const {x} = tmpMatrix3._applyVector(this.x, 0, 0);
-    this.set(x);
-    return this;
+    // calculated inline: passing numbers to another method may allocate them
+    const {x} = this;
+    return this.set(matrix.elements[0] * x);
   }
 
   /**
@@ -306,11 +296,9 @@ class Vector1 implements Vector<1>, AdditiveGroup<Vector1>, Scalable<Vector1>, N
    * @returns this instance, for method chaining
    */
   applyMatrix4(matrix: Matrix4): Vector1 {
-    const {tmpMatrix4} = Vector1;
-    tmpMatrix4.copy(matrix);
-    const {x} = tmpMatrix4._applyVector(this.x, 0, 0, 0);
-    this.set(x);
-    return this;
+    // calculated inline: passing numbers to another method may allocate them
+    const {x} = this;
+    return this.set(matrix.elements[0] * x);
   }
 
   /**
@@ -319,11 +307,7 @@ class Vector1 implements Vector<1>, AdditiveGroup<Vector1>, Scalable<Vector1>, N
    * @returns this instance, for method chaining
    */
   applyQuaternion(quaternion: Quaternion): Vector1 {
-    const {tmpMatrix4} = Vector1;
-    tmpMatrix4.setRotation(quaternion);
-    const {x} = tmpMatrix4._applyVector(this.x, 0, 0, 0);
-    this.set(x);
-    return this;
+    return this.applyMatrix4(Vector1.tmpMatrix4.setRotation(quaternion));
   }
 }
 

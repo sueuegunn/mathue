@@ -1,17 +1,27 @@
+import type { Vector } from "./Vector";
 import type { AdditiveGroup } from "./AdditiveGroup";
 import type { PartialMultiplicativeGroup } from "./PartialMultiplicativeGroup";
 import type { Scalable } from "./Scalable";
+import type { Normalizable } from "./Normalizable";
 import type { Clonable } from "./Clonable";
-import { Vector3 } from "./Vector3";
+import type { Vector3 } from "./Vector3";
+
+const INDEX_A = 0;
+const INDEX_B = 1;
+const INDEX_C = 2;
+const INDEX_D = 3;
+
+// sin(angle) is too small to divide by when two rotations are nearer than this
+const SLERP_LINEAR_THRESHOLD = 0.9995;
 
 /**
- * Represents a quaternion using Hamilton's notation: q = a + bi + cj + dk
+ * Represents a quaternion using Hamilton's notation: q = a + bi + cj + dk \
+ * As a 4-dimensional vector, `elements` stores the real component first: `[a, b, c, d]`. \
+ * Note that glTF and most shaders use the order `[x, y, z, w]`, which corresponds to `[b, c, d, a]`.
  */
-class Quaternion implements AdditiveGroup<Quaternion>, PartialMultiplicativeGroup<Quaternion>, Scalable<Quaternion>, Clonable<Quaternion> {
-  private _a: number;
-  private _b: number;
-  private _c: number;
-  private _d: number;
+class Quaternion implements Vector<4>, AdditiveGroup<Quaternion>, PartialMultiplicativeGroup<Quaternion>, Scalable<Quaternion>, Normalizable<Quaternion>, Clonable<Quaternion> {
+  readonly dimension = 4;
+  readonly elements: [number, number, number, number];
 
   private static temporary = Quaternion.identity();
 
@@ -28,10 +38,7 @@ class Quaternion implements AdditiveGroup<Quaternion>, PartialMultiplicativeGrou
    * ```
    */
   constructor(a: number, b: number, c: number, d: number) {
-    this._a = a;
-    this._b = b;
-    this._c = c;
-    this._d = d;
+    this.elements = [a, b, c, d];
   }
 
   /**
@@ -45,7 +52,7 @@ class Quaternion implements AdditiveGroup<Quaternion>, PartialMultiplicativeGrou
    * ```
    */
   get a(): number {
-    return this._a;
+    return this.elements[INDEX_A];
   }
 
    /**
@@ -59,7 +66,7 @@ class Quaternion implements AdditiveGroup<Quaternion>, PartialMultiplicativeGrou
    * ```
    */
   get b(): number {
-    return this._b;
+    return this.elements[INDEX_B];
   }
 
    /**
@@ -73,7 +80,7 @@ class Quaternion implements AdditiveGroup<Quaternion>, PartialMultiplicativeGrou
    * ```
    */
   get c(): number {
-    return this._c;
+    return this.elements[INDEX_C];
   }
 
   /**
@@ -87,7 +94,7 @@ class Quaternion implements AdditiveGroup<Quaternion>, PartialMultiplicativeGrou
    * ```
    */
   get d(): number {
-    return this._d;
+    return this.elements[INDEX_D];
   }
 
   /**
@@ -157,10 +164,10 @@ class Quaternion implements AdditiveGroup<Quaternion>, PartialMultiplicativeGrou
    * ```
    */
   set(a: number, b: number, c: number, d: number): Quaternion {
-    this._a = a;
-    this._b = b;
-    this._c = c;
-    this._d = d;
+    this.elements[INDEX_A] = a;
+    this.elements[INDEX_B] = b;
+    this.elements[INDEX_C] = c;
+    this.elements[INDEX_D] = d;
     return this;
   }
 
@@ -194,8 +201,8 @@ class Quaternion implements AdditiveGroup<Quaternion>, PartialMultiplicativeGrou
    * console.log(q); // (1, 0, 0, 0)
    * ```
    */
-  setIdentity(): void {
-    this.set(1, 0, 0, 0);
+  setIdentity(): Quaternion {
+    return this.set(1, 0, 0, 0);
   }
 
   /**
@@ -213,15 +220,14 @@ class Quaternion implements AdditiveGroup<Quaternion>, PartialMultiplicativeGrou
    * ```
    */
 
-  setAxisAndAngle(axis: Vector3, angle: number): void {
+  setAxisAndAngle(axis: Vector3, angle: number): Quaternion {
     if (axis.isZero()) {
       return this.setIdentity();
     }
 
-    axis.normalize();
     const {x, y, z} = axis;
-    const sin = Math.sin(angle / 2);
-    this.set(Math.cos(angle / 2), x * sin, y * sin, z * sin);
+    const sin = Math.sin(angle / 2) / axis.length();
+    return this.set(Math.cos(angle / 2), x * sin, y * sin, z * sin);
   }
 
   /**
@@ -254,6 +260,40 @@ class Quaternion implements AdditiveGroup<Quaternion>, PartialMultiplicativeGrou
   }
 
   /**
+   * Calculates length of this quaternion as a 4-dimensional vector, same as {@link norm} (pure)
+   * @returns length of this quaternion
+   * 
+   * @example
+   * ```ts
+   * const q = new Quaternion(1, 2, 2, 4);
+   * console.log(q.length()); // 5
+   * ```
+   */
+  length(): number {
+    return this.norm();
+  }
+
+  /**
+   * Normalizes this quaternion to norm 1 (mutates this) \
+   * The zero quaternion is left unchanged.
+   * @returns this instance, for method chaining
+   * 
+   * @example
+   * ```ts
+   * const q = new Quaternion(1, 2, 2, 4);
+   * q.normalize();
+   * console.log(q); // (1/5, 2/5, 2/5, 4/5)
+   * ```
+   */
+  normalize(): Quaternion {
+    const norm = this.norm();
+    if (norm <= 0) {
+      return this;
+    }
+    return this.divideScalar(norm);
+  }
+
+  /**
    * Calculates conjugate of this quaternion (mutates this)
    * @returns this instance, for method chaining
    * 
@@ -265,9 +305,9 @@ class Quaternion implements AdditiveGroup<Quaternion>, PartialMultiplicativeGrou
    * ```
    */
   conjugate(): Quaternion {
-    this._b *= -1;
-    this._c *= -1;
-    this._d *= -1;
+    this.elements[INDEX_B] *= -1;
+    this.elements[INDEX_C] *= -1;
+    this.elements[INDEX_D] *= -1;
     return this;
   }
 
@@ -287,10 +327,10 @@ class Quaternion implements AdditiveGroup<Quaternion>, PartialMultiplicativeGrou
    */
   add(other: Quaternion): Quaternion {
     const {a, b, c, d} = other;
-    this._a += a;
-    this._b += b;
-    this._c += c;
-    this._d += d;
+    this.elements[INDEX_A] += a;
+    this.elements[INDEX_B] += b;
+    this.elements[INDEX_C] += c;
+    this.elements[INDEX_D] += d;
     return this;
   }
 
@@ -310,10 +350,10 @@ class Quaternion implements AdditiveGroup<Quaternion>, PartialMultiplicativeGrou
    */
   subtract(other: Quaternion): Quaternion {
     const {a, b, c, d} = other;
-    this._a -= a;
-    this._b -= b;
-    this._c -= c;
-    this._d -= d;
+    this.elements[INDEX_A] -= a;
+    this.elements[INDEX_B] -= b;
+    this.elements[INDEX_C] -= c;
+    this.elements[INDEX_D] -= d;
     return this;
   }
 
@@ -334,10 +374,10 @@ class Quaternion implements AdditiveGroup<Quaternion>, PartialMultiplicativeGrou
   multiply(other: Quaternion): Quaternion {
     const {a: ta, b: tb, c: tc, d: td} = this;
     const {a: oa, b: ob, c: oc, d: od} = other;
-    this._a = ta * oa - tb * ob - tc * oc - td * od;
-    this._b = ta * ob + tb * oa + tc * od - td * oc;
-    this._c = ta * oc - tb * od + tc * oa + td * ob;
-    this._d = ta * od + tb * oc - tc * ob + td * oa;
+    this.elements[INDEX_A] = ta * oa - tb * ob - tc * oc - td * od;
+    this.elements[INDEX_B] = ta * ob + tb * oa + tc * od - td * oc;
+    this.elements[INDEX_C] = ta * oc - tb * od + tc * oa + td * ob;
+    this.elements[INDEX_D] = ta * od + tb * oc - tc * ob + td * oa;
     return this;
   }
 
@@ -396,10 +436,10 @@ class Quaternion implements AdditiveGroup<Quaternion>, PartialMultiplicativeGrou
    * ```
    */
   multiplyScalar(scalar: number): Quaternion {
-    this._a *= scalar;
-    this._b *= scalar;
-    this._c *= scalar;
-    this._d *= scalar;
+    this.elements[INDEX_A] *= scalar;
+    this.elements[INDEX_B] *= scalar;
+    this.elements[INDEX_C] *= scalar;
+    this.elements[INDEX_D] *= scalar;
     return this;
   }
 
@@ -416,10 +456,10 @@ class Quaternion implements AdditiveGroup<Quaternion>, PartialMultiplicativeGrou
    * ```
    */
   divideScalar(scalar: number): Quaternion {
-    this._a /= scalar;
-    this._b /= scalar;
-    this._c /= scalar;
-    this._d /= scalar;
+    this.elements[INDEX_A] /= scalar;
+    this.elements[INDEX_B] /= scalar;
+    this.elements[INDEX_C] /= scalar;
+    this.elements[INDEX_D] /= scalar;
     return this;
   }
 
@@ -437,8 +477,8 @@ class Quaternion implements AdditiveGroup<Quaternion>, PartialMultiplicativeGrou
    */
   rotateX(radian: number): Quaternion {
     const {temporary} = Quaternion;
-    temporary.setIdentity();
-    temporary.setAxisAndAngle(new Vector3(1, 0, 0), radian);
+    const sin = Math.sin(radian / 2);
+    temporary.set(Math.cos(radian / 2), sin, 0, 0);
     return this.multiply(temporary);
   }
 
@@ -456,8 +496,8 @@ class Quaternion implements AdditiveGroup<Quaternion>, PartialMultiplicativeGrou
    */
   rotateY(radian: number): Quaternion {
     const {temporary} = Quaternion;
-    temporary.setIdentity();
-    temporary.setAxisAndAngle(new Vector3(0, 1, 0), radian);
+    const sin = Math.sin(radian / 2);
+    temporary.set(Math.cos(radian / 2), 0, sin, 0);
     return this.multiply(temporary);
   }
 
@@ -475,9 +515,69 @@ class Quaternion implements AdditiveGroup<Quaternion>, PartialMultiplicativeGrou
    */
   rotateZ(radian: number): Quaternion {
     const {temporary} = Quaternion;
-    temporary.setIdentity();
-    temporary.setAxisAndAngle(new Vector3(0, 0, 1), radian);
+    const sin = Math.sin(radian / 2);
+    temporary.set(Math.cos(radian / 2), 0, 0, sin);
     return this.multiply(temporary);
+  }
+
+  /**
+   * Sets components given in the order x, y, z, w, used by glTF and most shaders (mutates this)
+   * @param x the i-coefficient
+   * @param y the j-coefficient
+   * @param z the k-coefficient
+   * @param w the real component
+   * @returns this instance, for method chaining
+   * 
+   * @example
+   * ```ts
+   * const q = Quaternion.identity();
+   * q.setFromXyzw(2, 3, 4, 1);
+   * console.log(q.a, q.b, q.c, q.d); // 1 2 3 4
+   * ```
+   */
+  setFromXyzw(x: number, y: number, z: number, w: number): Quaternion {
+    return this.set(w, x, y, z);
+  }
+
+  /**
+   * Interpolates spherically between this rotation and other rotation along the shortest path (mutates this) \
+   * Both quaternions must be normalized.
+   * @param other rotation at t = 1
+   * @param t interpolation ratio, this rotation at t = 0
+   * @returns this instance, for method chaining
+   * 
+   * @example
+   * ```ts
+   * const q1 = Quaternion.identity();
+   * const q2 = Quaternion.fromAxisAndAngle(new Vector3(1, 0, 0), Math.PI);
+   * q1.slerp(q2, 0.5);
+   * console.log(q1); // (0.7071, 0.7071, 0, 0)
+   * ```
+   */
+  slerp(other: Quaternion, t: number): Quaternion {
+    const {a, b, c, d} = this;
+    const {a: oa, b: ob, c: oc, d: od} = other;
+    const dot = a * oa + b * ob + c * oc + d * od;
+    // q and -q are the same rotation: choose the nearer one
+    const sign = dot < 0 ? -1 : 1;
+    const cos = dot * sign;
+
+    let thisRatio = 1 - t;
+    let otherRatio = t * sign;
+    const isNear = cos > SLERP_LINEAR_THRESHOLD;
+    if (!isNear) {
+      const angle = Math.acos(cos);
+      const sin = Math.sin(angle);
+      thisRatio = Math.sin((1 - t) * angle) / sin;
+      otherRatio = Math.sin(t * angle) / sin * sign;
+    }
+
+    const {elements} = this;
+    elements[INDEX_A] = a * thisRatio + oa * otherRatio;
+    elements[INDEX_B] = b * thisRatio + ob * otherRatio;
+    elements[INDEX_C] = c * thisRatio + oc * otherRatio;
+    elements[INDEX_D] = d * thisRatio + od * otherRatio;
+    return isNear ? this.normalize() : this;
   }
 }
 

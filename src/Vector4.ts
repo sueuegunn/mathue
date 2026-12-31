@@ -258,11 +258,12 @@ class Vector4 implements Vector<4>, AdditiveGroup<Vector4>, Scalable<Vector4>, N
    * console.log(v); // (5, 6, 7, 8)
    * ```
    */
-  set(x: number, y: number, z: number, w: number): void {
+  set(x: number, y: number, z: number, w: number): Vector4 {
     this.x = x;
     this.y = y;
     this.z = z;
     this.w = w;
+    return this;
   }
 
   /**
@@ -278,9 +279,9 @@ class Vector4 implements Vector<4>, AdditiveGroup<Vector4>, Scalable<Vector4>, N
    * console.log(v2); // (5, 6, 7, 8)
    * ```
    */
-  copy(other: Vector4): void {
+  copy(other: Vector4): Vector4 {
     const {x, y, z, w} = other;
-    this.set(x, y, z, w);
+    return this.set(x, y, z, w);
   }
 
   /**
@@ -407,12 +408,15 @@ class Vector4 implements Vector<4>, AdditiveGroup<Vector4>, Scalable<Vector4>, N
    * @returns this instance, for method chaining
    */
   applyMatrix4(matrix: Matrix4): Vector4 {
-    const {tmpMatrix4} = Vector4;
-    tmpMatrix4.copy(matrix);
+    // calculated inline: passing numbers to another method may allocate them
     const {x, y, z, w} = this;
-    const tmpVector = tmpMatrix4._applyVector(x, y, z, w);
-    this.copy(tmpVector);
-    return this;
+    const {elements: e} = matrix;
+    return this.set(
+      e[0] * x + e[4] * y + e[8] * z + e[12] * w,
+      e[1] * x + e[5] * y + e[9] * z + e[13] * w,
+      e[2] * x + e[6] * y + e[10] * z + e[14] * w,
+      e[3] * x + e[7] * y + e[11] * z + e[15] * w
+    );
   }
 
   /**
@@ -421,11 +425,44 @@ class Vector4 implements Vector<4>, AdditiveGroup<Vector4>, Scalable<Vector4>, N
    * @returns this instance, for method chaining
    */
   applyQuaternion(quaternion: Quaternion): Vector4 {
-    const {tmpMatrix4} = Vector4;
-    tmpMatrix4.setRotation(quaternion);
-    const {x, y, z, w} = this;
-    const tmpVector = tmpMatrix4._applyVector(x, y, z, w);
-    this.copy(tmpVector);
+    return this.applyMatrix4(Vector4.tmpMatrix4.setRotation(quaternion));
+  }
+
+  /**
+   * Calculates dot product with other vector (pure)
+   * @param other other vector
+   * @returns dot product
+   * 
+   * @example
+   * ```ts
+   * const v1 = new Vector4(1, 2, 3, 4);
+   * const v2 = new Vector4(5, 6, 7, 8);
+   * console.log(v1.dot(v2)); // 70
+   * ```
+   */
+  dot(other: Vector4): number {
+    return this.x * other.x + this.y * other.y + this.z * other.z + this.w * other.w;
+  }
+
+  /**
+   * Interpolates linearly between this vector and other vector (mutates this)
+   * @param other vector at t = 1
+   * @param t interpolation ratio, this vector at t = 0
+   * @returns this instance, for method chaining
+   * 
+   * @example
+   * ```ts
+   * const v1 = new Vector4(1, 2, 3, 4);
+   * const v2 = new Vector4(5, 6, 7, 8);
+   * v1.lerp(v2, 0.5);
+   * console.log(v1); // (3, 4, 5, 6)
+   * ```
+   */
+  lerp(other: Vector4, t: number): Vector4 {
+    this.x += (other.x - this.x) * t;
+    this.y += (other.y - this.y) * t;
+    this.z += (other.z - this.z) * t;
+    this.w += (other.w - this.w) * t;
     return this;
   }
 }

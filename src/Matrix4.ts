@@ -2,14 +2,11 @@ import type { Matrix } from "./Matrix";
 import type { AdditiveGroup } from "./AdditiveGroup";
 import type { Scalable } from "./Scalable";
 import type { Clonable } from "./Clonable";
-import { range } from "./functions";
 import type { Quaternion } from "./Quaternion";
-import { Vector3 } from "./Vector3";
+import type { Vector3 } from "./Vector3";
 import type { PartialMultiplicativeGroup } from "./PartialMultiplicativeGroup";
-import { Vector4 } from "./Vector4";
 
 const EPSILON = 1.0e-8;
-const DEFAULT_DEPTH_ZERO_TO_ONE = false;
 
 /**
  * Options for generating a projection matrix.
@@ -60,14 +57,6 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
       this._tmpMatrix = Matrix4.identity();
     }
     return this._tmpMatrix;
-  }
-
-  private static _tmpVector?: Vector4;
-  private static get tmpVector(): Vector4 {
-    if (!this._tmpVector) {
-      this._tmpVector = Vector4.zero();
-    }
-    return this._tmpVector;
   }
 
   /**
@@ -272,9 +261,9 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
    * //   0, 0, 0, 1 ]
    * ```
    */
-  copy(other: Matrix4): void {
-    const [e00, e01, e02, e03, e10, e11, e12, e13, e20, e21, e22, e23, e30, e31, e32, e33] = other.elements;
-    this.set(e00, e01, e02, e03, e10, e11, e12, e13, e20, e21, e22, e23, e30, e31, e32, e33);
+  copy(other: Matrix4): Matrix4 {
+    this.elements.set(other.elements);
+    return this;
   }
 
   /**
@@ -315,16 +304,8 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
    * ```
    */
   setScale(scale: Vector3): Matrix4 {
-    this.setIdentity();
-    const {order} = this;
-    for (const row of range(order)) {
-      const scalar = row === order - 1 ? 1 : scale.elements[row];
-      for (const column of range(order)) {
-        const index = row * order + column;
-        this.elements[index] *= scalar;
-      }
-    }
-    return this;
+    const {x, y, z} = scale;
+    return this.set(x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1);
   }
 
   /**
@@ -384,15 +365,15 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
     const cd = c * d;
     this.set(
       1 - s * (c2 + d2),
-      -s * (bc - ad),
-      -s * (bd + ac),
+      s * (bc + ad),
+      s * (bd - ac),
       0,
-      -s * (bc + ad),
+      s * (bc - ad),
       1 - s * (b2 + d2),
-      -s * (cd - ab),
+      s * (cd + ab),
       0,
-      -s * (bd - ac),
-      -s * (cd + ab),
+      s * (bd + ac),
+      s * (cd - ab),
       1 - s * (b2 + c2),
       0,
       0,
@@ -421,9 +402,10 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
    * ```
    */
   add(other: Matrix4): Matrix4 {
-    const {order} = this;
-    for (const index of range(order ** 2)) {
-      this.elements[index] += other.elements[index];
+    const {elements} = this;
+    const {elements: otherElements} = other;
+    for (let index = 0; index < elements.length; index++) {
+      elements[index] += otherElements[index];
     }
     return this;
   }
@@ -446,9 +428,10 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
    * ```
    */
   subtract(other: Matrix4): Matrix4 {
-    const {order} = this;
-    for (const index of range(order ** 2)) {
-      this.elements[index] -= other.elements[index];
+    const {elements} = this;
+    const {elements: otherElements} = other;
+    for (let index = 0; index < elements.length; index++) {
+      elements[index] -= otherElements[index];
     }
     return this;
   }
@@ -470,9 +453,9 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
    * ```
    */
   multiplyScalar(scalar: number): Matrix4 {
-    const {order} = this;
-    for (const index of range(order ** 2)) {
-      this.elements[index] *= scalar;
+    const {elements} = this;
+    for (let index = 0; index < elements.length; index++) {
+      elements[index] *= scalar;
     }
     return this;
   }
@@ -494,9 +477,9 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
    * ```
    */
   divideScalar(scalar: number): Matrix4 {
-    const {order} = this;
-    for (const index of range(order ** 2)) {
-      this.elements[index] /= scalar;
+    const {elements} = this;
+    for (let index = 0; index < elements.length; index++) {
+      elements[index] /= scalar;
     }
     return this;
   }
@@ -519,8 +502,40 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
    * ```
    */
   multiply(other: Matrix4): Matrix4 {
-    const [a00, a01, a02, a03, a10, a11, a12, a13, a20, a21, a22, a23, a30, a31, a32, a33] = this.elements;
-    const [b00, b01, b02, b03, b10, b11, b12, b13, b20, b21, b22, b23, b30, b31, b32, b33] = other.elements;
+    const {elements} = this;
+    const a00 = elements[0];
+    const a01 = elements[1];
+    const a02 = elements[2];
+    const a03 = elements[3];
+    const a10 = elements[4];
+    const a11 = elements[5];
+    const a12 = elements[6];
+    const a13 = elements[7];
+    const a20 = elements[8];
+    const a21 = elements[9];
+    const a22 = elements[10];
+    const a23 = elements[11];
+    const a30 = elements[12];
+    const a31 = elements[13];
+    const a32 = elements[14];
+    const a33 = elements[15];
+    const {elements: otherElements} = other;
+    const b00 = otherElements[0];
+    const b01 = otherElements[1];
+    const b02 = otherElements[2];
+    const b03 = otherElements[3];
+    const b10 = otherElements[4];
+    const b11 = otherElements[5];
+    const b12 = otherElements[6];
+    const b13 = otherElements[7];
+    const b20 = otherElements[8];
+    const b21 = otherElements[9];
+    const b22 = otherElements[10];
+    const b23 = otherElements[11];
+    const b30 = otherElements[12];
+    const b31 = otherElements[13];
+    const b32 = otherElements[14];
+    const b33 = otherElements[15];
     this.elements[0] = b00 * a00 + b01 * a10 + b02 * a20 + b03 * a30;
     this.elements[1] = b00 * a01 + b01 * a11 + b02 * a21 + b03 * a31;
     this.elements[2] = b00 * a02 + b01 * a12 + b02 * a22 + b03 * a32;
@@ -572,7 +587,23 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
    * @returns determinant of this matrix
    */
   determinant(): number {
-    const [a00, a01, a02, a03, a10, a11, a12, a13, a20, a21, a22, a23, a30, a31, a32, a33] = this.elements;
+    const {elements} = this;
+    const a00 = elements[0];
+    const a01 = elements[1];
+    const a02 = elements[2];
+    const a03 = elements[3];
+    const a10 = elements[4];
+    const a11 = elements[5];
+    const a12 = elements[6];
+    const a13 = elements[7];
+    const a20 = elements[8];
+    const a21 = elements[9];
+    const a22 = elements[10];
+    const a23 = elements[11];
+    const a30 = elements[12];
+    const a31 = elements[13];
+    const a32 = elements[14];
+    const a33 = elements[15];
     return (
       a00 * (a11 * (a22 * a33 - a23 * a32) -
       a12 * (a21 * a33 - a23 * a31) +
@@ -595,11 +626,27 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
    */
   invert(): Matrix4 | null {
     const determinant = this.determinant();
-    if (Math.abs(determinant) < EPSILON) {
+    if (determinant === 0 || !Number.isFinite(determinant)) {
       return null;
     }
 
-    const [a00, a01, a02, a03, a10, a11, a12, a13, a20, a21, a22, a23, a30, a31, a32, a33] = this.elements;
+    const {elements} = this;
+    const a00 = elements[0];
+    const a01 = elements[1];
+    const a02 = elements[2];
+    const a03 = elements[3];
+    const a10 = elements[4];
+    const a11 = elements[5];
+    const a12 = elements[6];
+    const a13 = elements[7];
+    const a20 = elements[8];
+    const a21 = elements[9];
+    const a22 = elements[10];
+    const a23 = elements[11];
+    const a30 = elements[12];
+    const a31 = elements[13];
+    const a32 = elements[14];
+    const a33 = elements[15];
 
     const tmp0 = a22 * a33 - a23 * a32;
     const tmp1 = a21 * a33 - a23 * a31;
@@ -645,7 +692,19 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
    * @returns this instance, for method chaining
    */
   transpose(): Matrix4 {
-    const [_e00, e01, e02, e03, e10, _e11, e12, e13, e20, e21, _e22, e23, e30, e31, e32, _e33] = this.elements;
+    const {elements} = this;
+    const e01 = elements[1];
+    const e02 = elements[2];
+    const e03 = elements[3];
+    const e10 = elements[4];
+    const e12 = elements[6];
+    const e13 = elements[7];
+    const e20 = elements[8];
+    const e21 = elements[9];
+    const e23 = elements[11];
+    const e30 = elements[12];
+    const e31 = elements[13];
+    const e32 = elements[14];
     this.elements[1] = e10;
     this.elements[2] = e20;
     this.elements[3] = e30;
@@ -676,7 +735,8 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
   }
 
   /**
-   * Sets view transformation matrix (mutates this)
+   * Sets view transformation matrix (mutates this) \
+   * When looking along the up vector, the right vector is chosen from another axis.
    * @param position camera position
    * @param target camera target looking at
    * @param up up vector of camera
@@ -709,12 +769,22 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
     let ax = uy * cz - uz * cy;
     let ay = uz * cx - ux * cz;
     let az = ux * cy - uy * cx;
-    const aLength = Math.sqrt(ax ** 2 + ay ** 2 + az ** 2);
-    if (aLength > 0) {
-      ax /= aLength;
-      ay /= aLength;
-      az /= aLength;
+    let aLength = Math.sqrt(ax ** 2 + ay ** 2 + az ** 2);
+    const uLength = Math.sqrt(ux ** 2 + uy ** 2 + uz ** 2);
+    if (aLength <= EPSILON * uLength) {
+      // looking along the up vector: choose the right vector from another axis
+      const vx = uLength > 0 ? ux / uLength : cx;
+      const vy = uLength > 0 ? uy / uLength : cy;
+      const vz = uLength > 0 ? uz / uLength : cz;
+      const isAlongZ = Math.abs(vz) > 0.9;
+      ax = isAlongZ ? 0 : vy;
+      ay = isAlongZ ? vz : -vx;
+      az = isAlongZ ? -vy : 0;
+      aLength = Math.sqrt(ax ** 2 + ay ** 2 + az ** 2);
     }
+    ax /= aLength;
+    ay /= aLength;
+    az /= aLength;
 
     let bx = cy * az - cz * ay;
     let by = cz * ax - cx * az;
@@ -754,7 +824,7 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
     far: number,
     options?: ProjectionOptions
   ): Matrix4 {
-    const depthZeroToOne = options?.depthZeroToOne ?? DEFAULT_DEPTH_ZERO_TO_ONE;
+    const depthZeroToOne = options?.depthZeroToOne ?? false;
 
     const width = right - left;
     const height = top - bottom;
@@ -799,9 +869,11 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
     options?: ProjectionOptions
   ): Matrix4 {
     const f = 1.0 / Math.tan(verticalFov / 2);
-    this.set(f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, 1, -1, 0, 0, 1, 0);
+    this.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, -1, 0, 0, 1, 0);
+    this.elements[0] = f / aspect;
+    this.elements[5] = f;
 
-    const depthZeroToOne = options?.depthZeroToOne ?? DEFAULT_DEPTH_ZERO_TO_ONE;
+    const depthZeroToOne = options?.depthZeroToOne ?? false;
     const coefficient = depthZeroToOne ? 1 : 2;
 
     if (far !== Infinity) {
@@ -816,19 +888,78 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
     return this;
   }
 
-  /** @ignore */
-  _applyVector(x: number, y: number, z: number, w: number): Vector4 {
-    const {tmpVector} = Matrix4;
-    tmpVector.set(x, y, z, w);
+  /**
+   * Decomposes this matrix into translation, rotation and scale (pure) \
+   * The matrix must be a product of them in this order, without shear. \
+   * If the matrix is mirrored, x of the scale is negative. If any scale is 0, the rotation is identity.
+   * @param position output of translation
+   * @param rotation output of rotation
+   * @param scale output of scale
+   * 
+   * @example
+   * ```ts
+   * const position = Vector3.zero();
+   * const rotation = Quaternion.identity();
+   * const scale = Vector3.one();
+   * matrix.decompose(position, rotation, scale);
+   * ```
+   */
+  decompose(position: Vector3, rotation: Quaternion, scale: Vector3): void {
+    const {elements: e} = this;
+    position.x = e[12];
+    position.y = e[13];
+    position.z = e[14];
 
-    const [e00, e01, e02, e03, e10, e11, e12, e13, e20, e21, e22, e23, e30, e31, e32, e33] = this.elements;
-    const xOut = e00 * x + e10 * y + e20 * z + e30 * w;
-    const yOut = e01 * x + e11 * y + e21 * z + e31 * w;
-    const zOut = e02 * x + e12 * y + e22 * z + e32 * w;
-    const wOut = e03 * x + e13 * y + e23 * z + e33 * w;
-    tmpVector.set(xOut, yOut, zOut, wOut);
+    const sign = this.determinant() < 0 ? -1 : 1;
+    const sx = Math.sqrt(e[0] ** 2 + e[1] ** 2 + e[2] ** 2) * sign;
+    const sy = Math.sqrt(e[4] ** 2 + e[5] ** 2 + e[6] ** 2);
+    const sz = Math.sqrt(e[8] ** 2 + e[9] ** 2 + e[10] ** 2);
+    scale.x = sx;
+    scale.y = sy;
+    scale.z = sz;
+    if (sx === 0 || sy === 0 || sz === 0) {
+      rotation.setIdentity();
+      return;
+    }
 
-    return tmpVector;
+    const r00 = e[0] / sx;
+    const r01 = e[1] / sx;
+    const r02 = e[2] / sx;
+    const r10 = e[4] / sy;
+    const r11 = e[5] / sy;
+    const r12 = e[6] / sy;
+    const r20 = e[8] / sz;
+    const r21 = e[9] / sz;
+    const r22 = e[10] / sz;
+
+    // starts from the largest component to avoid dividing by a small number
+    const {elements: q} = rotation;
+    const trace = r00 + r11 + r22;
+    if (trace > 0) {
+      const s = 2 * Math.sqrt(1 + trace);
+      q[0] = s / 4;
+      q[1] = (r12 - r21) / s;
+      q[2] = (r20 - r02) / s;
+      q[3] = (r01 - r10) / s;
+    } else if (r00 > r11 && r00 > r22) {
+      const s = 2 * Math.sqrt(1 + r00 - r11 - r22);
+      q[0] = (r12 - r21) / s;
+      q[1] = s / 4;
+      q[2] = (r01 + r10) / s;
+      q[3] = (r02 + r20) / s;
+    } else if (r11 > r22) {
+      const s = 2 * Math.sqrt(1 + r11 - r00 - r22);
+      q[0] = (r20 - r02) / s;
+      q[1] = (r01 + r10) / s;
+      q[2] = s / 4;
+      q[3] = (r12 + r21) / s;
+    } else {
+      const s = 2 * Math.sqrt(1 + r22 - r00 - r11);
+      q[0] = (r01 - r10) / s;
+      q[1] = (r02 + r20) / s;
+      q[2] = (r12 + r21) / s;
+      q[3] = s / 4;
+    }
   }
 }
 

@@ -500,5 +500,113 @@ describe('Matrix4', () => {
     expect(vertex.y).toBeCloseTo(4, PRECISION);
     expect(vertex.z).toBeCloseTo(7, PRECISION);
   });
-});
 
+  it('invert() calculates matrix of small scale', () => {
+    const scale = 0.0001;
+    const m = Matrix4.identity()
+      .multiplyTranslation(new Vector3(1, 2, 3))
+      .multiplyScale(new Vector3(scale, scale, scale));
+    const i = m.clone().invert();
+    expect(i).not.toBeNull();
+
+    const v = new Vector3(4, 5, 6).applyMatrix4(m).applyMatrix4(i!);
+    expect(v.x).toBeCloseTo(4, 1);
+    expect(v.y).toBeCloseTo(5, 1);
+    expect(v.z).toBeCloseTo(6, 1);
+  });
+
+  it('invert() does not calculate matrix with NaN', () => {
+    const m = Matrix4.identity().multiplyScalar(NaN);
+    expect(m.invert()).toBeNull();
+  });
+
+  // expected: right and up vectors of the camera
+  it.each([
+    ['down', [0, 5, 0], [0, 1, 0], [1, 0, 0], [0, 0, -1]],
+    ['up', [0, -5, 0], [0, 1, 0], [1, 0, 0], [0, 0, 1]],
+    ['down (z-up)', [0, 0, 5], [0, 0, 1], [0, 1, 0], [-1, 0, 0]],
+  ])('lookAt() straight %s', (_name, position, up, right, screenUp) => {
+    const [px, py, pz] = position;
+    const [ux, uy, uz] = up;
+    const m = Matrix4.identity();
+    m.lookAt(new Vector3(px, py, pz), Vector3.zero(), new Vector3(ux, uy, uz));
+    const {elements: e} = m;
+    [e[0], e[4], e[8]].forEach((value, index) => expect(value).toBeCloseTo(right[index], PRECISION));
+    [e[1], e[5], e[9]].forEach((value, index) => expect(value).toBeCloseTo(screenUp[index], PRECISION));
+    expect(m.determinant()).toBeCloseTo(1, PRECISION);
+  });
+
+  it('lookAt() along up vector of any direction', () => {
+    const up = new Vector3(1, 2, 3);
+    const m = Matrix4.identity().lookAt(new Vector3(0.3, 0.6, 0.9), Vector3.zero(), up);
+    expect(m.determinant()).toBeCloseTo(1, 5);
+  });
+
+  it('lookAt() with zero up vector', () => {
+    const m = Matrix4.identity().lookAt(new Vector3(0, 0, 5), Vector3.zero(), Vector3.zero());
+    expect(m.determinant()).toBeCloseTo(1, 5);
+  });
+
+  // compared with q * v * conjugate(q), which does not depend on setRotation()
+  it.each([
+    [1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [0, -1, 1], [1, 2, 3], [-3, 1, -2],
+  ])('setRotation() around axis (%d, %d, %d)', (x, y, z) => {
+    const q = Quaternion.fromAxisAndAngle(new Vector3(x, y, z), 0.7);
+    const m = Matrix4.identity().setRotation(q);
+    const v = new Vector3(4, 5, 6).applyMatrix4(m);
+
+    const expected = q.clone().multiply(new Quaternion(0, 4, 5, 6)).multiply(q.clone().conjugate());
+    expect(v.x).toBeCloseTo(expected.b, 5);
+    expect(v.y).toBeCloseTo(expected.c, 5);
+    expect(v.z).toBeCloseTo(expected.d, 5);
+    expect(m.determinant()).toBeCloseTo(1, 5);
+  });
+
+  // the angles near PI cover each branch of the rotation
+  it.each([
+    [[1, 2, 3], 0.7, [2, 3, 4]],
+    [[5, 1, 1], 3, [2, 3, 4]],
+    [[1, 5, 1], 3, [2, 3, 4]],
+    [[1, 1, 5], 3, [2, 3, 4]],
+    [[1, 2, 3], 0.7, [-2, 3, 4]],
+    [[1, 2, 3], 0.7, [0.001, 0.001, 0.001]],
+  ])('decompose() axis %j, angle %d, scale %j', ([ax, ay, az], angle, [sx, sy, sz]) => {
+    const q = Quaternion.fromAxisAndAngle(new Vector3(ax, ay, az), angle);
+    const m = Matrix4.identity()
+      .multiplyTranslation(new Vector3(5, 6, 7))
+      .multiplyRotation(q)
+      .multiplyScale(new Vector3(sx, sy, sz));
+    const position = Vector3.zero();
+    const rotation = Quaternion.identity();
+    const scale = Vector3.zero();
+    m.decompose(position, rotation, scale);
+
+    expect(position.elements).toEqual([5, 6, 7]);
+    [sx, sy, sz].forEach((value, index) => expect(scale.elements[index]).toBeCloseTo(value, 5));
+    q.elements.forEach((value, index) => expect(rotation.elements[index]).toBeCloseTo(value, 5));
+  });
+
+  it('decompose() mirrored on another axis gives the same matrix', () => {
+    const m = Matrix4.identity()
+      .multiplyRotation(Quaternion.fromAxisAndAngle(new Vector3(1, 2, 3), 0.7))
+      .multiplyScale(new Vector3(2, -3, 4));
+    const position = Vector3.zero();
+    const rotation = Quaternion.identity();
+    const scale = Vector3.zero();
+    m.decompose(position, rotation, scale);
+
+    const composed = Matrix4.identity()
+      .multiplyTranslation(position)
+      .multiplyRotation(rotation)
+      .multiplyScale(scale);
+    composed.elements.forEach((value, index) => expect(value).toBeCloseTo(m.elements[index], 5));
+  });
+
+  it('decompose() with zero scale', () => {
+    const rotation = new Quaternion(0, 1, 0, 0);
+    const scale = Vector3.one();
+    Matrix4.identity().setScale(new Vector3(0, 1, 2)).decompose(Vector3.zero(), rotation, scale);
+    expect(scale.elements).toEqual([0, 1, 2]);
+    expect(rotation.elements).toEqual([1, 0, 0, 0]);
+  });
+});
