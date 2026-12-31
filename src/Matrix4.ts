@@ -273,8 +273,8 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
    * ```
    */
   copy(other: Matrix4): Matrix4 {
-    const [e00, e01, e02, e03, e10, e11, e12, e13, e20, e21, e22, e23, e30, e31, e32, e33] = other.elements;
-    return this.set(e00, e01, e02, e03, e10, e11, e12, e13, e20, e21, e22, e23, e30, e31, e32, e33);
+    this.elements.set(other.elements);
+    return this;
   }
 
   /**
@@ -519,8 +519,40 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
    * ```
    */
   multiply(other: Matrix4): Matrix4 {
-    const [a00, a01, a02, a03, a10, a11, a12, a13, a20, a21, a22, a23, a30, a31, a32, a33] = this.elements;
-    const [b00, b01, b02, b03, b10, b11, b12, b13, b20, b21, b22, b23, b30, b31, b32, b33] = other.elements;
+    const {elements} = this;
+    const a00 = elements[0];
+    const a01 = elements[1];
+    const a02 = elements[2];
+    const a03 = elements[3];
+    const a10 = elements[4];
+    const a11 = elements[5];
+    const a12 = elements[6];
+    const a13 = elements[7];
+    const a20 = elements[8];
+    const a21 = elements[9];
+    const a22 = elements[10];
+    const a23 = elements[11];
+    const a30 = elements[12];
+    const a31 = elements[13];
+    const a32 = elements[14];
+    const a33 = elements[15];
+    const {elements: otherElements} = other;
+    const b00 = otherElements[0];
+    const b01 = otherElements[1];
+    const b02 = otherElements[2];
+    const b03 = otherElements[3];
+    const b10 = otherElements[4];
+    const b11 = otherElements[5];
+    const b12 = otherElements[6];
+    const b13 = otherElements[7];
+    const b20 = otherElements[8];
+    const b21 = otherElements[9];
+    const b22 = otherElements[10];
+    const b23 = otherElements[11];
+    const b30 = otherElements[12];
+    const b31 = otherElements[13];
+    const b32 = otherElements[14];
+    const b33 = otherElements[15];
     this.elements[0] = b00 * a00 + b01 * a10 + b02 * a20 + b03 * a30;
     this.elements[1] = b00 * a01 + b01 * a11 + b02 * a21 + b03 * a31;
     this.elements[2] = b00 * a02 + b01 * a12 + b02 * a22 + b03 * a32;
@@ -572,7 +604,23 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
    * @returns determinant of this matrix
    */
   determinant(): number {
-    const [a00, a01, a02, a03, a10, a11, a12, a13, a20, a21, a22, a23, a30, a31, a32, a33] = this.elements;
+    const {elements} = this;
+    const a00 = elements[0];
+    const a01 = elements[1];
+    const a02 = elements[2];
+    const a03 = elements[3];
+    const a10 = elements[4];
+    const a11 = elements[5];
+    const a12 = elements[6];
+    const a13 = elements[7];
+    const a20 = elements[8];
+    const a21 = elements[9];
+    const a22 = elements[10];
+    const a23 = elements[11];
+    const a30 = elements[12];
+    const a31 = elements[13];
+    const a32 = elements[14];
+    const a33 = elements[15];
     return (
       a00 * (a11 * (a22 * a33 - a23 * a32) -
       a12 * (a21 * a33 - a23 * a31) +
@@ -599,7 +647,23 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
       return null;
     }
 
-    const [a00, a01, a02, a03, a10, a11, a12, a13, a20, a21, a22, a23, a30, a31, a32, a33] = this.elements;
+    const {elements} = this;
+    const a00 = elements[0];
+    const a01 = elements[1];
+    const a02 = elements[2];
+    const a03 = elements[3];
+    const a10 = elements[4];
+    const a11 = elements[5];
+    const a12 = elements[6];
+    const a13 = elements[7];
+    const a20 = elements[8];
+    const a21 = elements[9];
+    const a22 = elements[10];
+    const a23 = elements[11];
+    const a30 = elements[12];
+    const a31 = elements[13];
+    const a32 = elements[14];
+    const a33 = elements[15];
 
     const tmp0 = a22 * a33 - a23 * a32;
     const tmp1 = a21 * a33 - a23 * a31;
@@ -645,7 +709,19 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
    * @returns this instance, for method chaining
    */
   transpose(): Matrix4 {
-    const [_e00, e01, e02, e03, e10, _e11, e12, e13, e20, e21, _e22, e23, e30, e31, e32, _e33] = this.elements;
+    const {elements} = this;
+    const e01 = elements[1];
+    const e02 = elements[2];
+    const e03 = elements[3];
+    const e10 = elements[4];
+    const e12 = elements[6];
+    const e13 = elements[7];
+    const e20 = elements[8];
+    const e21 = elements[9];
+    const e23 = elements[11];
+    const e30 = elements[12];
+    const e31 = elements[13];
+    const e32 = elements[14];
     this.elements[1] = e10;
     this.elements[2] = e20;
     this.elements[3] = e30;
@@ -821,7 +897,23 @@ class Matrix4 implements Matrix<4>, AdditiveGroup<Matrix4>, PartialMultiplicativ
     const {tmpVector} = Matrix4;
     tmpVector.set(x, y, z, w);
 
-    const [e00, e01, e02, e03, e10, e11, e12, e13, e20, e21, e22, e23, e30, e31, e32, e33] = this.elements;
+    const {elements} = this;
+    const e00 = elements[0];
+    const e01 = elements[1];
+    const e02 = elements[2];
+    const e03 = elements[3];
+    const e10 = elements[4];
+    const e11 = elements[5];
+    const e12 = elements[6];
+    const e13 = elements[7];
+    const e20 = elements[8];
+    const e21 = elements[9];
+    const e22 = elements[10];
+    const e23 = elements[11];
+    const e30 = elements[12];
+    const e31 = elements[13];
+    const e32 = elements[14];
+    const e33 = elements[15];
     const xOut = e00 * x + e10 * y + e20 * z + e30 * w;
     const yOut = e01 * x + e11 * y + e21 * z + e31 * w;
     const zOut = e02 * x + e12 * y + e22 * z + e32 * w;
