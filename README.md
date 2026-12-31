@@ -69,13 +69,15 @@ const angle = Math.PI / 3;
 const q = Quaternion.fromAxisAndAngle(axis, angle);
 
 const m = Matrix4.identity();
-m.setQuaternion(q);
+m.setRotation(q);
 
 v.applyMatrix4(m);
 ```
 
 ```ts
 // Calculates model matrix
+import {Vector3, Matrix4, Quaternion} from 'mathue';
+
 const position = new Vector3(1, 2, 3);
 const rotation = Quaternion.identity();
 const scale = new Vector3(2, 2, 2);
@@ -90,6 +92,8 @@ model.setIdentity()
 
 ```ts
 // Calculates view matrix
+import {Vector3, Matrix4, PolarCoordinate3} from 'mathue';
+
 const phi = 0.25 * Math.PI;
 const theta = 0.5 * Math.PI;
 const radius = 2;
@@ -100,7 +104,7 @@ const target = Vector3.zero();
 const position = Vector3.zero();
 const up = Vector3.zero();
 polar.toVector3(position);
-polar.toTangentZ(tangent);
+polar.toTangentZ(up);
 
 const view = Matrix4.identity();
 view.lookAt(position, target, up);
@@ -108,7 +112,8 @@ view.lookAt(position, target, up);
 
 ```ts
 // Calculates projection matrix (Perspective camera)
-const {projection, clientSize, _verticalFov, _near, _far} = this;
+import {Matrix4} from 'mathue';
+
 const verticalFov = 0.5 * Math.PI;
 const near = 0.1;
 const far = 4.0;
@@ -125,6 +130,8 @@ projection.perspective(verticalFov, near, far, aspect, options);
 
 ```ts
 // Calculates projection matrix (Orthographic camera)
+import {Matrix4} from 'mathue';
+
 const left = -3;
 const right = 3;
 const bottom = -2;

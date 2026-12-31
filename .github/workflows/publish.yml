@@ -17,8 +17,7 @@ jobs:
       - name: Check that the tag matches package.json
         run: test "$GITHUB_REF_NAME" = "$(jq -r .version package.json)"
       - run: npm ci
-      - run: npm run build
-      - run: npm test
+      - run: npm run check
       - name: Publish to npm
         run: |
           rm -f .npmrc

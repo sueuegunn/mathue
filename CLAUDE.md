@@ -1,0 +1,36 @@
+# mathue
+
+WebGL / WebGPU 向けの TypeScript 数学ライブラリ。毎フレーム呼ばれる描画ループで GC を起こさないことが存在理由。
+何を約束しているかは README.md の Key Features が正。README と実装が食い違ったら、黙って片方に合わせず報告する。
+
+## 守ること
+
+1. **Zero-Allocation**: インスタンスメソッドは呼び出しごとにメモリを確保しない。新しいインスタンスを返してよいのは `clone()` と static のファクトリだけ
+   - 途中計算はローカル変数の数値か、static の一時オブジェクトで行う
+   - ホットパスで `new`、配列・オブジェクトの生成、`range()`、`elements` の分割代入（イテレーターが作られる）を使わない。`elements` は添字で読む
+   - static の一時オブジェクトを使うメソッドから、同じ一時オブジェクトを使う別のメソッドを呼ばない
+2. **自分を書き換えて `this` を返す**: 変更系メソッドはチェーンできるようにする。計算できない場合だけ `null` を返す（`invert()`、`divide()`）
+3. **引数を書き換えない**: 例外は、結果の書き込み先として渡す `out` だけ。`a.multiply(a)` のように自分自身を渡されても正しく動くこと
+4. **依存ゼロ**: `dependencies` と `peerDependencies` は空のまま。devDependencies は可
+5. **規約**: 行列は列優先。角度はラジアン。クォータニオンは `(a, b, c, d)` で `a` が実部。投影行列の既定の奥行きは WebGL の -1..1 で、WebGPU の 0..1 は `depthZeroToOne: true`
+6. **互換性**: 公開 API の削除・改名・挙動の変更は、先にユーザーに確認する
+
+## メソッドを追加・変更するとき
+
+- 公開するものは TSDoc（英語、`@param` / `@returns` / `@example`）を書き、型やクラスは `src/index.ts` から export する
+- `test/<クラス名>.test.ts` に値のテスト、`test/methodCases.mjs` に 1 行を追加する（ないとテストが落ちる）
+- README の `ts` コードは型チェックされる。1 ブロックだけで動くように import から書く
+
+## 確認
+
+`npm run check` がビルド、テスト、メモリ確保の計測をまとめて行う。完了と報告する前に必ず通す。
+
+- `test/contract.test.ts` と `scripts/check-allocation.mjs` の `KNOWN_...` は、直っていない既存の違反の一覧。直したら消す。検査を通すために足さない
+- 検査を緩める、しきい値を上げる、テストを消す変更は、先にユーザーに確認する
+
+## リリース
+
+`master` 以外のブランチで `npm run version:minor` などで版を上げ、`master` にマージしてから、`package.json` と同じ版のタグ（`v` なし、例 `0.2.0`）を push すると npm に公開される。
+push、マージ、タグ付けは、毎回ユーザーの確認を取ってから行う。公開した版は取り消せない。
+
+`docs/` は `npm run docs` の生成物なので手で編集しない。
